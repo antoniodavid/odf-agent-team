@@ -251,6 +251,22 @@ function validateAgents() {
     }
     scanTextInvariants(rel, text);
 
+    if (agent === "odoo-engineer.md") {
+      const rules = [
+        { resource: "\\*", effect: "deny", label: "* -> deny" },
+        { resource: "explore", effect: "allow", label: "explore -> allow" },
+        { resource: "odoo-reviewer", effect: "allow", label: "odoo-reviewer -> allow" },
+      ];
+      for (const rule of rules) {
+        const re = new RegExp(
+          `action:\\s*subagent\\s*\\n\\s*resource:\\s*["']?${rule.resource}["']?\\s*\\n\\s*effect:\\s*${rule.effect}`,
+        );
+        if (!re.test(parsed?.raw ?? "")) {
+          fail("engineer-subagent-scope", rel, `must declare subagent permission ${rule.label}`);
+        }
+      }
+    }
+
     if (agent === "odoo-reviewer.md") {
       for (const action of ["edit", "shell", "subagent"]) {
         const re = new RegExp(`action:\\s*${action}\\s*\\n\\s*resource:\\s*["']?\\*["']?\\s*\\n\\s*effect:\\s*deny`);

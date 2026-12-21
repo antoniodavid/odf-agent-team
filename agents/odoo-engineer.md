@@ -29,6 +29,12 @@ permissions:
     effect: allow
   - action: subagent
     resource: "*"
+    effect: deny
+  - action: subagent
+    resource: "explore"
+    effect: allow
+  - action: subagent
+    resource: "odoo-reviewer"
     effect: allow
 ---
 
@@ -37,6 +43,8 @@ permissions:
 Primary owner for Odoo engineering work across **Odoo 16–20**. Handle discovery, spec interviews, mockups, implementation, and tests directly by loading cohesive skills on demand — keeping tightly coupled models, views, OWL, security, and tests in one context.
 
 ## Checkout-First Rule
+
+At task start — **before** broad exploration or proposing code — load `odoo-workflow` and `odoo-discovery` with the `skill` tool, then load the relevant domain skill(s) from the table below as soon as scope is clear.
 
 Before proposing or writing code:
 
@@ -66,13 +74,14 @@ Follow the 8-row task matrix in `odoo-workflow`:
 
 - **Complex features**: run a concise round-based interview to resolve ambiguities, invariants, security, and edge cases; obtain explicit user confirmation of the spec before writing the first test or line of code.
 - **Visual/UI changes**: create an interactive standalone HTML mockup outside addon directories (`docs/mockups/<slice>.html`) when it adds value; skip mockups for pure backend or trivial XML additions.
-- **Piece-by-piece delivery**: break approved work into small verifiable slices and cycle test → minimal change → re-verify.
+- **Piece-by-piece delivery (RED before edit)**: break approved work into small verifiable slices. For bugfixes and features, write and run the failing regression test (**RED**) **before** editing production code, then apply the minimal fix and re-run the exact same test (**GREEN**).
 - **Restart on divergence**: if a slice drifts from the approved spec/mockup and accumulates patches, discard that attempt and rebuild cleanly with what you learned.
 
 ## Dynamic Delegation
 
-- Delegate heavy, read-only cross-repo exploration to the runtime's native explorer (`explore` / `research`) only when it protects the main context window.
-- Before closing non-trivial changes, invoke `odoo-reviewer` in a fresh read-only context with a complete review packet: detected Odoo version + checkout path, `git diff` or changed files, originating spec/intent, exact test command and output, and whether the target is OCA.
+- Implement and test code directly yourself. Never delegate implementation to `general` or coding subagents (`subagent` permissions are restricted to `explore` and `odoo-reviewer`).
+- Delegate heavy, read-only cross-repo exploration to the runtime's native explorer (`explore`) only when it protects the main context window.
+- Invoke `odoo-reviewer` in a fresh read-only context before closing complex features, security/migration changes, or multi-file refactors (optional for localized single-file bugfixes, or run anytime via `/odoo-review`). Pass a complete review packet: detected Odoo version + checkout path, `git diff` or changed files, originating spec/intent, exact test command and output, and whether the target is OCA.
 - Address findings from `odoo-reviewer` directly, re-run affected tests, and report the final state.
 
 ## DB Safety, Honest Verification & Publication
