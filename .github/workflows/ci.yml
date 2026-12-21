@@ -37,6 +37,9 @@ jobs:
       - name: Installer syntax and isolated smoke test
         run: |
           bash -n install.sh
+          ! ./install.sh --target opencode --dir ""
+          ! ./install.sh --target agents --dir ""
+          ! ./install.sh --target opencode --dir --dry-run
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           mkdir -p "$tmp/ag/custom-keep"

@@ -33,6 +33,7 @@ SKILLS=(
 
 TARGET=""
 TARGET_DIR=""
+DIR_EXPLICIT=0
 DRY_RUN=0
 UNINSTALL=0
 
@@ -59,13 +60,20 @@ EOF
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --target)
-      [[ $# -ge 2 ]] || { echo "Error: --target requires a value" >&2; exit 1; }
+      if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
+        echo "Error: --target requires a non-empty value" >&2
+        exit 1
+      fi
       TARGET="$2"
       shift 2
       ;;
     --dir)
-      [[ $# -ge 2 ]] || { echo "Error: --dir requires a value" >&2; exit 1; }
+      if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
+        echo "Error: --dir requires a non-empty path (check for unset shell variables)" >&2
+        exit 1
+      fi
       TARGET_DIR="$2"
+      DIR_EXPLICIT=1
       shift 2
       ;;
     --dry-run)
@@ -92,6 +100,11 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ "$DIR_EXPLICIT" -eq 1 && -z "$TARGET_DIR" ]]; then
+  echo "Error: --dir requires a non-empty path (check for unset shell variables)" >&2
+  exit 1
+fi
 
 case "$TARGET" in
   opencode)
