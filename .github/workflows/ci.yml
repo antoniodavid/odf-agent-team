@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, v2]
   pull_request:
-    branches: [main]
+    branches: [main, v2]
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
@@ -13,58 +13,31 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  test:
+  validate:
     if: "!github.event.pull_request.draft"
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: true
-      matrix:
-        node-version: [22]
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Setup Node ${{ matrix.node-version }}
-        uses: actions/setup-node@v7
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: npm
+          node-version: 22
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Unit tests
-        run: npm run test:unit -- --testTimeout=30000
-        env:
-          ODF_CONFIG_DIR: ${{ github.workspace }}
-
-      - name: YAML scenarios
-        run: npm run test:yaml
-        env:
-          ODF_CONFIG_DIR: ${{ github.workspace }}
-
-      - name: Registry validation
-        run: node scripts/odf-registry-validate.js
-        env:
-          ODF_CONFIG_DIR: ${{ github.workspace }}
-
-      - name: Skill validation
-        run: node scripts/odf-skill-validate.js
-        env:
-          ODF_CONFIG_DIR: ${{ github.workspace }}
-
-      - name: Docs site check
-        run: npm run docs:check
+      - name: Validate skills and trigger evals
+        run: |
+          if [ -f scripts/validate-skills.js ]; then
+            npm test
+          else
+            echo "Validation scripts pending Slice 6"
+          fi
 
       - name: Diff check
         run: |
@@ -73,16 +46,3 @@ jobs:
           elif git rev-parse HEAD^ >/dev/null 2>&1; then
             git diff --check HEAD^ HEAD
           fi
-
-  auto-merge:
-    if: >
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      !github.event.pull_request.draft
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Merge PR
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh pr merge "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --squash --delete-branch

@@ -1,7 +1,7 @@
 {
   "name": "odf-agent-team",
-  "version": "1.6.2",
-  "description": "OpenCode skill/agent pack for structured Odoo development workflows",
+  "version": "2.0.0-alpha.1",
+  "description": "Lightweight, runtime-agnostic Odoo development workflow and skills pack (Odoo 16-20)",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -12,29 +12,8 @@
   },
   "type": "module",
   "scripts": {
-    "test": "node scripts/odf-test-runner.js --plugin-tests",
-    "test:yaml": "node scripts/odf-test-runner.js",
-    "test:unit": "vitest run --exclude backups/** --exclude **/backups/** --exclude **/.cache/** --exclude **/coverage/**",
-    "typecheck": "tsc --noEmit",
-    "validate:skills": "node scripts/odf-skill-validate.js",
-    "engram:maintenance": "node scripts/odf-engram-maintenance.js",
-    "test:harness": "vitest run scripts/odf-harness.test.ts",
-    "docs:build": "node scripts/odf-docs-build.js",
-    "docs:check": "node scripts/odf-docs-build.js --check"
-  },
-  "dependencies": {
-    "yaml": "^2.7.0",
-    "zod": "^4.1.8"
-  },
-  "devDependencies": {
-    "@opencode-ai/plugin": "^1.15.0",
-    "@opencode-ai/sdk": "^1.15.0",
-    "@types/node": "^22.13.0",
-    "markdown-it": "^14.3.3",
-    "typescript": "^5.7.3",
-    "vitest": "^3.0.5"
-  },
-  "peerDependencies": {
-    "@opencode/plugin": "^2.0.12"
+    "validate:skills": "node scripts/validate-skills.js",
+    "test:evals": "node scripts/run-trigger-evals.js",
+    "test": "npm run validate:skills && npm run test:evals"
   }
 }
