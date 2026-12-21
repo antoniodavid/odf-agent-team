@@ -103,7 +103,7 @@ Las skills reemplazan a los antiguos subagentes especialistas por capa para evit
 
 - [x] **Slice 1 — Base `v2` + Spec**: crear rama `v2`, retirar maquinaria v1 en `v2` preservando `main` y borradores, escribir `docs/v2-spec.md`, `AGENTS.md`, `README.md`, `package.json`, `VERSION`, `.gitignore` y `.github/workflows/ci.yml`.
 - [x] **Slice 2 — Agentes y 5 comandos**: `agents/odoo-engineer.md`, `agents/odoo-reviewer.md` y `/odoo-{spec,mockup,fix,review,migrate}`.
-- [ ] **Slice 3 — Skills núcleo**: `odoo-workflow` y `odoo-discovery`.
+- [x] **Slice 3 — Skills núcleo**: `odoo-workflow` y `odoo-discovery`.
 - [ ] **Slice 4 — Skills de ingeniería Odoo**: `odoo-modeling`, `odoo-views-owl`, `odoo-testing`, `odoo-security` y `odoo-business-flows`.
 - [ ] **Slice 5 — Skills OCA**: `oca-conventions` (con `references/module-scaffold.md`) y `oca-migration`.
 - [ ] **Slice 6 — Evals (2 capas) + `install.sh` multi-target**: `scripts/validate-skills.js`, `scripts/run-trigger-evals.js`, `evals/`, `install.sh` y verificación completa.

@@ -1,0 +1,38 @@
+# Database Safety & Verification Gates
+
+Non-negotiable operational boundaries for Odoo testing, migrations, and reporting. Prompts guide behavior, but real safety relies on explicit authorization and environment isolation.
+
+## 1. Authorized Test Databases Only
+
+- Execute runtime tests only when the user's current scope explicitly names the exact test database and authorizes its use.
+- Warn when tests may mutate module state, schema, or test records inside that database.
+- Never run against customer, staging-with-client-data, or production databases.
+- If the exact test database name or authorization is missing, stop runtime execution and ask (or complete static inspection only).
+
+## 2. Destructive Operations Require Separate Consent
+
+Consent to run tests on a database is **never** consent to destroy, reset, or reinitialize it.
+
+Require separate, current user consent naming the **exact operation and database** before executing any of:
+
+- `dropdb`, `createdb` reset/restore, or `DROP DATABASE`
+- `DROP TABLE`, `DROP SCHEMA`, or `TRUNCATE`
+- Destructive re-initialization or overwriting database backups/filestores
+- Data-changing SQL, Docker volume resets, or production-facing scripts
+
+`dropdb` / `createdb -T` patterns belong solely to isolated CI sandboxes (such as runbot), never to developer or project databases.
+
+## 3. Honest Verification Contract
+
+- **Executed**: report the exact command run and the observed summary (counts, pass/fail/skip). Note that *skipped* is not *passed*.
+- **Static inspection**: when no authorized test DB or target Odoo runtime is available, state plainly that runtime tests did not run.
+- **No false substitutes**: lint, syntax checks, or XML parsing never replace behavioral or regression tests.
+- **Unresolved blockers**: if a required check fails or cannot run, return the exact command and failure reason so the user can decide next steps.
+
+## 4. Minimum Handoff Summary
+
+Close every code-changing task with:
+
+1. Root cause / change summary and diff scope.
+2. Exact test and lint commands executed with their results.
+3. Explicit verification gaps (what was only statically inspected or remains untested).
