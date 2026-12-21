@@ -32,12 +32,31 @@ jobs:
           node-version: 22
 
       - name: Validate skills and trigger evals
+        run: npm test
+
+      - name: Installer syntax and isolated smoke test
         run: |
-          if [ -f scripts/validate-skills.js ]; then
-            npm test
-          else
-            echo "Validation scripts pending Slice 6"
-          fi
+          bash -n install.sh
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$tmp/ag/custom-keep"
+          echo "keep" > "$tmp/ag/custom-keep/SKILL.md"
+          ./install.sh --target opencode --dir "$tmp/oc"
+          ./install.sh --target agents --dir "$tmp/ag"
+          ./install.sh --target project "$tmp/proj"
+          test -f "$tmp/oc/agents/odoo-reviewer.md"
+          test -f "$tmp/oc/commands/odoo-spec.md"
+          test -f "$tmp/oc/skills/odoo-workflow/SKILL.md"
+          test -f "$tmp/ag/odoo-discovery/SKILL.md"
+          test -f "$tmp/proj/.opencode/agents/odoo-engineer.md"
+          test -f "$tmp/proj/.agents/skills/oca-conventions/SKILL.md"
+          ./install.sh --target opencode --dir "$tmp/oc" --uninstall
+          ./install.sh --target agents --dir "$tmp/ag" --uninstall
+          ./install.sh --target project "$tmp/proj" --uninstall
+          test ! -e "$tmp/oc/agents/odoo-reviewer.md"
+          test ! -e "$tmp/ag/odoo-discovery"
+          test -f "$tmp/ag/custom-keep/SKILL.md"
+          test ! -e "$tmp/proj/.agents/skills/oca-conventions"
 
       - name: Diff check
         run: |

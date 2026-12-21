@@ -1,6 +1,6 @@
 # ODF v2 — Spec de Arquitectura y Workflow
 
-> **Estado**: En construcción en la rama `v2` (`2.0.0-alpha.1`). La versión anterior (`v1.6.2`) permanece intacta en `main` y en el tag `v1.6.2`.
+> **Estado**: Todos los slices (1–6) completados en la rama `v2` (`2.0.0-alpha.1`). La versión anterior (`v1.6.2`) permanece intacta en `main` y en el tag `v1.6.2`.
 
 ## 1. Objetivo y filosofía
 
@@ -106,4 +106,4 @@ Las skills reemplazan a los antiguos subagentes especialistas por capa para evit
 - [x] **Slice 3 — Skills núcleo**: `odoo-workflow` y `odoo-discovery`.
 - [x] **Slice 4 — Skills de ingeniería Odoo**: `odoo-modeling`, `odoo-views-owl`, `odoo-testing`, `odoo-security` y `odoo-business-flows`.
 - [x] **Slice 5 — Skills OCA**: `oca-conventions` (con `references/module-scaffold.md`) y `oca-migration`.
-- [ ] **Slice 6 — Evals (2 capas) + `install.sh` multi-target**: `scripts/validate-skills.js`, `scripts/run-trigger-evals.js`, `evals/`, `install.sh` y verificación completa.
+- [x] **Slice 6 — Evals (2 capas) + `install.sh` multi-target**: `scripts/validate-skills.js`, `scripts/run-trigger-evals.js`, `evals/`, `install.sh` y verificación completa.

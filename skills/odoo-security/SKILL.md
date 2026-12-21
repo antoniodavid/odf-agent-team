@@ -1,6 +1,6 @@
 ---
 name: odoo-security
-description: "Use when writing or auditing Odoo security (Odoo 16-20): ACL files (ir.model.access.csv or ir.access.csv in Odoo 20), record rules, groups, multi-company isolation, sudo() usage, controllers, and boundary validation."
+description: "Use when writing or auditing Odoo security (Odoo 16-20): ACL files (ir.model.access.csv or ir.access.csv in Odoo 20), record rules, groups, multi-company isolation, write guards on protected fields, sudo(), controllers, and boundary validation."
 license: MIT
 metadata:
   author: antoniodavid
