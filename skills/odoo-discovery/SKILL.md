@@ -44,8 +44,12 @@ When `odoo-inspect` is available in `PATH` (`command -v odoo-inspect`), run it f
 - `odoo-inspect --root <path> env` — version, edition, `addons_path`, Doodba remaps, and discrepancies.
 - `odoo-inspect --root <path> deps <module>` — transitive `depends`, reverse dependents, `auto_install` bridges, and search universe.
 - `odoo-inspect --root <path> model <model> --module <mod>` — topological `_name`/`_inherit` chain, fields, methods, constraints, and ACLs.
+- `odoo-inspect --root <path> field <model.field> --module <mod>` — field overrides, reactive decorators (`@api.depends`/`constrains`/`onchange`), and view usages.
+- `odoo-inspect --root <path> method <model.method> --module <mod>` — topological override chain and `super()` chain-break check.
+- `odoo-inspect --root <path> views <model> --module <mod>` — base views grouped by type with full extension trees and `<xpath>`.
+- `odoo-inspect --root <path> security <model> --module <mod>` — ACLs (`ir.model.access.csv` + Odoo 20 `ir.access.csv`), `ir.rule`, and field `groups=`.
 - `odoo-inspect --root <path> xml <mod.xmlid>` — full view/QWeb template inheritance tree (`<record>`, `<template inherit_id>`, `<t t-call>`, `<xpath>`).
-- `odoo-inspect --root <path> verify-refs <module>` — `missing_ref`, `undeclared_dependency`, and informational `dynamic_ref`.
+- `odoo-inspect --root <path> verify-refs <module>` — 2-phase `missing_ref`, `undeclared_dependency`, and informational `dynamic_ref`.
 
 If `odoo-inspect` is not installed, fall back cleanly to the native local search workflow above.
 
