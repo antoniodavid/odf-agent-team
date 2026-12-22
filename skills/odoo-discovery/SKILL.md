@@ -37,6 +37,18 @@ Also record:
 3. **Standard-first check**: verify whether standard Odoo configuration, settings, or an existing installed addon already handles the behavior before proposing custom code.
 4. **Verify-before-writing gate**: locate every referenced model (`_name` / `_inherit`), field definition, method signature, and XML ID (`ref="module.xml_id"`) in the local source and note `file:line`. If an ID or API does not exist in the checkout, treat it as an open issue rather than guessing.
 
-## 3. Cross-Version Checkpoints
+## 3. Optional CLI Accelerator (`odoo-inspect`)
+
+When `odoo-inspect` is available in `PATH` (`command -v odoo-inspect`), run it first for deterministic, read-only perception before broad manual `grep` loops:
+
+- `odoo-inspect --root <path> env` — version, edition, `addons_path`, Doodba remaps, and discrepancies.
+- `odoo-inspect --root <path> deps <module>` — transitive `depends`, reverse dependents, `auto_install` bridges, and search universe.
+- `odoo-inspect --root <path> model <model> --module <mod>` — topological `_name`/`_inherit` chain, fields, methods, constraints, and ACLs.
+- `odoo-inspect --root <path> xml <mod.xmlid>` — full view/QWeb template inheritance tree (`<record>`, `<template inherit_id>`, `<t t-call>`, `<xpath>`).
+- `odoo-inspect --root <path> verify-refs <module>` — `missing_ref`, `undeclared_dependency`, and informational `dynamic_ref`.
+
+If `odoo-inspect` is not installed, fall back cleanly to the native local search workflow above.
+
+## 4. Cross-Version Checkpoints
 
 Do not rely on static compatibility tables. Read `references/version-diffs-16-20.md` when touching APIs that commonly shift across Odoo 16–20, then confirm every single detail directly in the local checkout.

@@ -13,6 +13,7 @@ Run the **Evaluator–Optimizer** loop using `odoo-reviewer` in a fresh, read-on
    - `git diff` against `<base-ref>` (or current working tree/staged scope) and list of changed files.
    - Originating spec, acceptance criteria, or task intent (plus `docs/mockups/<slice>.html` if visual).
    - Exact test commands executed and their outputs (or explicit note if only statically inspected).
+   - Output of `odoo-inspect verify-refs <module>` when `odoo-inspect` is available in `PATH` (lets read-only `odoo-reviewer` inspect reference integrity without shell access).
    - Whether the repository or fork targets OCA.
 2. **Invoke `odoo-reviewer`** with the packet in an isolated read-only context (no edits, no shell, no subagents).
 3. **Present both axes separately**: **Standards Findings**, **Spec Findings**, and **Verification Gaps** with verdict (`APPROVE`, `CHANGES REQUESTED`, or `BLOCKED`).
