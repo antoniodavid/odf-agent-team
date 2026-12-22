@@ -39,17 +39,26 @@ Also record:
 
 ## 3. Optional CLI Accelerator (`odoo-inspect`)
 
-When `odoo-inspect` is available in `PATH` (`command -v odoo-inspect`), run it first for deterministic, read-only perception before broad manual `grep` loops:
+When `odoo-inspect` is available in `PATH` (`command -v odoo-inspect`), run it first for deterministic, read-only perception before broad manual `grep` loops.
 
-- `odoo-inspect --root <path> env` — version, edition, `addons_path`, Doodba remaps, and discrepancies.
-- `odoo-inspect --root <path> deps <module>` — transitive `depends`, reverse dependents, `auto_install` bridges, and search universe.
-- `odoo-inspect --root <path> model <model> --module <mod>` — topological `_name`/`_inherit` chain, fields, methods, constraints, and ACLs.
-- `odoo-inspect --root <path> field <model.field> --module <mod>` — field overrides, reactive decorators (`@api.depends`/`constrains`/`onchange`), and view usages.
-- `odoo-inspect --root <path> method <model.method> --module <mod>` — topological override chain and `super()` chain-break check.
-- `odoo-inspect --root <path> views <model> --module <mod>` — base views grouped by type with full extension trees and `<xpath>`.
-- `odoo-inspect --root <path> security <model> --module <mod>` — ACLs (`ir.model.access.csv` + Odoo 20 `ir.access.csv`), `ir.rule`, and field `groups=`.
-- `odoo-inspect --root <path> xml <mod.xmlid>` — full view/QWeb template inheritance tree (`<record>`, `<template inherit_id>`, `<t t-call>`, `<xpath>`).
-- `odoo-inspect --root <path> verify-refs <module>` — 2-phase `missing_ref`, `undeclared_dependency`, and informational `dynamic_ref`.
+- **Run directly from the addon repository working directory** (`odoo-inspect <cmd> ...`): `--root .` auto-detects Doodba `odoo.conf` (remapping `/opt/odoo/` container paths), `addons.yaml`, and core `odoo/release.py`. Only pass `--root`, `--config`, or `--odoo-src` when inspecting outside the current directory or outside Doodba.
+- **No need to call `--help` first** — use the subcommand signatures below directly.
+- **Prefer `--format text`** for compact reading (default is JSON for structured filtering). Every entry returns canonical symlink-resolved `path:line` (plus `file` and `is_local` in JSON).
+- **Use `--only-local`** on `model`, `field`, `method`, `views`, and `security` when focusing on the current repository's addons. It still preserves required `inherit_id` parent chains in `views` and full-chain `super()` break checks in `method`.
+
+Commands:
+
+- `odoo-inspect --format text env` — `release.py` series, edition, `addons_path`, Doodba remaps, and named manifest/branch discrepancies.
+- `odoo-inspect --format text deps <module>` — transitive `depends`, reverse dependents, `auto_install` bridges, and search universe.
+- `odoo-inspect --format text model <model> [--module <mod>] [--only-local]` — topological `_name`/`_inherit` chain, fields, methods, constraints, and ACLs.
+- `odoo-inspect --format text field <model.field> [--module <mod>] [--only-local]` — field overrides, reactive decorators (`@api.depends`/`constrains`/`onchange`), and view usages.
+- `odoo-inspect --format text method <model.method> [--module <mod>] [--only-local]` — topological override chain and `super()` chain-break check.
+- `odoo-inspect --format text views <model> [--module <mod>] [--only-local]` — base views grouped by type with inheritance trees and `<xpath>`.
+- `odoo-inspect --format text security <model> [--module <mod>] [--only-local]` — ACLs (`ir.model.access.csv` + Odoo 20 `ir.access.csv`), `ir.rule`, and field `groups=`.
+- `odoo-inspect --format text xml <mod.xmlid>` — full view/QWeb template inheritance tree (`<record>`, `<template inherit_id>`, `<t t-call>`, `<xpath>`).
+- `odoo-inspect --format text verify-refs <module>` — 2-phase `missing_ref`, `undeclared_dependency`, and informational `dynamic_ref` (`exit 1` on errors).
+
+**Trust & efficiency rule:** treat `odoo-inspect` as the deterministic structural map (resolved paths, line numbers, `is_local`). Open only the returned `path:line` locations to inspect business logic — do not re-scan the whole repository with broad `grep` loops or ad-hoc AST scripts to re-verify what `odoo-inspect` already reported.
 
 If `odoo-inspect` is not installed, fall back cleanly to the native local search workflow above.
 
