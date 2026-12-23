@@ -46,24 +46,24 @@ When `odoo-inspect` is available in `PATH` (`command -v odoo-inspect`), run it f
 
 - **Run directly from the addon repository working directory** (`odoo-inspect <cmd> ...`): `--root .` auto-detects Doodba `odoo.conf` (remapping `/opt/odoo/` container paths), `addons.yaml`, and core `odoo/release.py`. Only pass `--root`, `--config`, or `--odoo-src` when inspecting outside the current directory or outside Doodba.
 - **No need to call `--help` first** — use the subcommand signatures below directly.
-- **Prefer `--format text`** for compact reading (default is JSON; `--format json-compact` emits single-line JSON and `--format sarif` emits SARIF 2.1.0 for verify commands). Every entry returns canonical symlink-resolved `path:line` (plus `file` and `is_local` in JSON).
-- **Use `--only-local`** on `model`, `field`, `method`, `views`, and `security` when focusing on the current repository's addons. It still preserves required `inherit_id` parent chains in `views` and full-chain `super()` break checks in `method`.
+- **Prefer `--format text`** for compact reading (default JSON is single-line `json-compact` omitting `null`/empty fields; `--format json` emits pretty JSON and `--format sarif` emits SARIF 2.1.0 for verify commands). Every entry returns canonical symlink-resolved `path:line` (plus `file` and `is_local` in JSON).
+- **Local-by-default & lean flags**: `owl`, `routes`, `automations`, and `config` default to local addons (pass `--all` for full workspace; `routes` still detects external collisions). Use `--only-local` on `model`, `field`, `method`, `views`, `security`, and `actions`; use `model --summary` or `--section fields,methods,constraints,acls` to avoid dumping large base models.
 
 Commands:
 
 - `odoo-inspect --format text env` — `release.py` series, edition, `addons_path`, Doodba remaps, and named manifest/branch discrepancies.
-- `odoo-inspect --format text deps <module>` — transitive `depends`, reverse dependents, `auto_install` bridges, and search universe.
-- `odoo-inspect --format text model <model> [--module <mod>] [--only-local]` — topological `_name`/`_inherit` chain, fields, methods, constraints, and ACLs.
+- `odoo-inspect --format text deps <module> [--with-universe]` — transitive `depends`, reverse dependents, `auto_install` bridges, and `search_universe_count`.
+- `odoo-inspect --format text model <model> [--module <mod>] [--only-local] [--summary | --section <s>]` — topological `_name`/`_inherit` chain, fields, methods, constraints, and ACLs.
 - `odoo-inspect --format text field <model.field> [--module <mod>] [--only-local]` — field overrides, same-model and cross-model reactive decorators (`@api.depends`/`constrains`/`onchange`, e.g. `move_line_ids.owner_id`), and view usages.
 - `odoo-inspect --format text method <model.method> [--module <mod>] [--only-local]` — topological override chain and `super()` chain-break check.
 - `odoo-inspect --format text views <model> [--module <mod>] [--only-local]` — base views grouped by type with inheritance trees and `<xpath>`.
 - `odoo-inspect --format text security <model> [--module <mod>] [--only-local]` — ACLs (`ir.model.access.csv` + Odoo 20 `ir.access.csv`), `ir.rule`, and field `groups=`.
 - `odoo-inspect --format text actions <model> [--module <mod>] [--only-local]` — `menuitem` breadcrumbs → `act_window` / `report` / `server` / `client` actions (domain, context, QWeb template, OWL tag).
-- `odoo-inspect --format text owl [--module <mod>] [--bundle <b>] [--symbol <s>] [--only-local]` — `manifest['assets']` directives, OWL `Component` + `template_path`, registries, `patch()`, and client QWeb.
-- `odoo-inspect --format text routes [--module <mod>] [--path <p>] [--only-local]` — `@http.route` inventory (`type`, `auth`, `methods`, `csrf`, `readonly`), security flags, and cross-addon route collisions.
-- `odoo-inspect --format text automations [--model <m>] [--module <mod>] [--only-local]` — `ir.cron`, `mail.template`, `base.automation`, and `TransientModel` wizards.
-- `odoo-inspect --format text check-compat <module> [--target <series>]` — deterministic Odoo 16–20 breaking-change audit + `migrations/` inventory (`exit 1` on errors).
-- `odoo-inspect --format text config [--module <mod>] [--key <k>] [--only-local]` — `ir.config_parameter` XML (secrets redacted), `res.config.settings` fields, and `get_param`/`set_param`.
+- `odoo-inspect --format text owl [--module <mod>] [--bundle <b>] [--symbol <s>] [--all]` — `manifest['assets']` directives, OWL `Component` + `template_path`, registries, `patch()`, and client QWeb (local by default).
+- `odoo-inspect --format text routes [--module <mod>] [--path <p>] [--all]` — `@http.route` inventory (`type`, `auth`, `methods`, `csrf`, `readonly`), security flags, and cross-addon route collisions (local by default).
+- `odoo-inspect --format text automations [--model <m>] [--module <mod>] [--all]` — `ir.cron`, `mail.template`, `base.automation`, and `TransientModel` wizards (local by default).
+- `odoo-inspect --format text check-compat <module> [--target <series>]` — deterministic Odoo 16–20 breaking-change audit + `migrations/` inventory (`exit 1` on errors; grouped in text/JSON, per-line in SARIF).
+- `odoo-inspect --format text config [--module <mod>] [--key <k>] [--all]` — `ir.config_parameter` XML (secrets redacted), `res.config.settings` fields, and `get_param`/`set_param` (local by default).
 - `odoo-inspect --format text xml <mod.xmlid>` — full view/QWeb template inheritance tree (`<record>`, `<template inherit_id>`, `<t t-call>`, `<xpath>`).
 - `odoo-inspect --format text verify <module> [--target <series>]` — single CI gate running `verify-refs` + `verify-views` (+ optional `check-compat`; `exit 1` on errors).
 - `odoo-inspect --format text verify-refs <module>` — 2-phase `missing_ref`, `undeclared_dependency`, XML `groups=`/`t-groups=`/`<attribute name="groups">` (`!`/`-`), and `dynamic_ref` (`exit 1` on errors).
