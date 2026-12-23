@@ -22,7 +22,7 @@ Follow the **Migración** flow from `odoo-workflow`: **Analizar → Planificar �
 
 ## 2. Inventory Breaking Changes
 
-Scan every layer before editing:
+Scan every layer before editing (when `odoo-inspect` is in `PATH`, run `odoo-inspect --format text check-compat <module> --target <series>` first to inventory breaking patterns and existing `migrations/` scripts deterministically):
 
 - **Manifest**: version prefix (`<to>.0.1.0.0`), dependencies, removed/renamed modules, license, assets bundles.
 - **ORM & SQL**: `odoo/orm/` layout (Odoo 20), `@api.model_create_multi`, `models.Constraint` / `models.Index` vs `_sql_constraints`, `SQL()` builder, `_check_company_auto` / `check_company=True`, renamed/removed core methods or fields.

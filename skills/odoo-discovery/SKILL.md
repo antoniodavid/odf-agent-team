@@ -61,6 +61,9 @@ Commands:
 - `odoo-inspect --format text actions <model> [--module <mod>] [--only-local]` — `menuitem` breadcrumbs → `act_window` / `report` / `server` / `client` actions (domain, context, QWeb template, OWL tag).
 - `odoo-inspect --format text owl [--module <mod>] [--bundle <b>] [--symbol <s>] [--only-local]` — `manifest['assets']` directives, OWL `Component` + `template_path`, registries, `patch()`, and client QWeb.
 - `odoo-inspect --format text routes [--module <mod>] [--path <p>] [--only-local]` — `@http.route` inventory (`type`, `auth`, `methods`, `csrf`, `readonly`), security flags, and cross-addon route collisions.
+- `odoo-inspect --format text automations [--model <m>] [--module <mod>] [--only-local]` — `ir.cron`, `mail.template`, `base.automation`, and `TransientModel` wizards.
+- `odoo-inspect --format text check-compat <module> [--target <series>]` — deterministic Odoo 16–20 breaking-change audit + `migrations/` inventory (`exit 1` on errors).
+- `odoo-inspect --format text config [--module <mod>] [--key <k>] [--only-local]` — `ir.config_parameter` XML (secrets redacted), `res.config.settings` fields, and `get_param`/`set_param`.
 - `odoo-inspect --format text xml <mod.xmlid>` — full view/QWeb template inheritance tree (`<record>`, `<template inherit_id>`, `<t t-call>`, `<xpath>`).
 - `odoo-inspect --format text verify-refs <module>` — 2-phase `missing_ref`, `undeclared_dependency`, XML `groups=`/`t-groups=`/`<attribute name="groups">` (`!`/`-`), and `dynamic_ref` (`exit 1` on errors).
 - `odoo-inspect --format text verify-views <module>` — static `<field name="...">` (mixins, `_inherits`, inline subviews) and simple `<xpath>`/`position=` targets across `depends` + cross-model ancestors (`exit 1` on errors).
