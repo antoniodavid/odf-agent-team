@@ -42,3 +42,11 @@ Close every code-changing task with:
 - Flag explicitly when Python code depends on updated XML, `noupdate="1"` records (templates, crons, rules), or schema changes so operators know whether a pull+restart suffices or `-u` + migration is mandatory.
 - Avoid making critical live security hotfixes depend solely on un-updated XML or `noupdate="1"` data.
 - Call out breaking public method signatures or renamed translatable source strings when targeting live stable branches.
+
+## 6. Enforcing Guardrails in the Runtime Harness
+
+Prompt rules reduce mistakes, but hard safety requires executable controls in the runtime harness:
+
+- Add a pre-tool-use shell guard (hook/permission rule) blocking destructive commands (`dropdb`, `DROP DATABASE`, `DROP TABLE`, `TRUNCATE`, `git push --force`, `git reset --hard`) unless manually run by a human outside the agent.
+- Gate runtime test execution behind an explicit environment variable (e.g., `ODOO_TEST_DB`) so test commands fail closed when no authorized test DB is configured.
+- Optionally add a lightweight post-edit check running `odoo-inspect --format text verify <mod>` whenever XML or security files are modified.

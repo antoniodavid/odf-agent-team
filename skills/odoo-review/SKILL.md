@@ -27,6 +27,11 @@ Expect these inputs (return `BLOCKED` and name exactly what is missing rather th
 - Whether the repository or fork targets OCA.
 - Optional: `odoo-inspect --format text verify <module>` (+ `security`/`routes`) outputs when available.
 
+## Verification Budget
+
+- **Reuse verified packet evidence**: rely on `odoo-inspect` outputs and prior-round `file:line` core API citations passed in the review packet instead of re-deriving them.
+- **Targeted core reads only**: open Odoo core internals (`odoo/models.py`, `registry.py`, `ir_ui_view.py`, `ir_qweb.py`, `convert.py`) *only* when a specific finding hinges on an unverified core contract or version-sensitive behavior — never re-read core internals already confirmed in an earlier round.
+
 ## Two-Pass Execution
 
 Run both passes before writing the report:

@@ -4,7 +4,7 @@ Source repository for **ODF v2**, a lightweight, runtime-agnostic Odoo 16–20 w
 
 ## Source Pointers
 
-- **`docs/v2-spec.md`** — canonical architecture, 8 design patterns, 2 agents, 9 skills, 5 commands, 8 task flows, evals, and slice checklist.
+- **`docs/v2-spec.md`** — canonical architecture, 8 design patterns, 2 agents, 10 skills, 5 commands, 8 task flows, evals, and slice checklist.
   *Branch*: planning, adding, editing, or auditing any v2 slice, skill, agent, command, eval, or installer target → read it first and update its checklist when a slice closes.
 
 ## Authoring Invariants

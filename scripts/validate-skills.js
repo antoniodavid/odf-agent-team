@@ -266,6 +266,11 @@ function validateAgents() {
           fail("engineer-subagent-scope", rel, `must declare subagent permission ${rule.label}`);
         }
       }
+      for (const skill of EXPECTED_SKILLS) {
+        if (!parsed.body.includes(`\`${skill}\``)) {
+          fail("engineer-routing-drift", rel, `routing table must reference skill "${skill}"`);
+        }
+      }
     }
 
     if (agent === "odoo-reviewer.md") {
@@ -275,6 +280,27 @@ function validateAgents() {
           fail("reviewer-readonly", rel, `must explicitly deny action "${action}"`);
         }
       }
+    }
+  }
+}
+
+function validateInstallerSync() {
+  const installerPath = path.join(ROOT, "install.sh");
+  const rel = path.relative(ROOT, installerPath);
+  if (!fs.existsSync(installerPath)) {
+    fail("installer-missing", rel, "install.sh does not exist");
+    return;
+  }
+  const text = fs.readFileSync(installerPath, "utf8");
+  const match = text.match(/SKILLS=\(([\s\S]*?)\)/);
+  if (!match) {
+    fail("installer-skills", rel, "could not locate SKILLS=(...) array");
+    return;
+  }
+  const block = match[1];
+  for (const skill of EXPECTED_SKILLS) {
+    if (!new RegExp(`"${skill}"`).test(block)) {
+      fail("installer-skills-drift", rel, `SKILLS array is missing "${skill}"`);
     }
   }
 }
@@ -306,6 +332,7 @@ function validateCommands() {
 validateSkills();
 validateAgents();
 validateCommands();
+validateInstallerSync();
 
 if (errors.length > 0) {
   console.error(`ODF v2 validation FAILED (${errors.length} error(s)):`);
