@@ -176,5 +176,23 @@
     "query": "Check OpenUpgrade analysis and validate migration scripts for upgrading sale_custom from 16.0 to 18.0",
     "expected_skill": "oca-migration",
     "expected_flow": "Migración"
+  },
+  {
+    "id": "rev-01",
+    "query": "Run an independent two-pass code review of this PR diff with Standards vs Spec verdicts",
+    "expected_skill": "odoo-review",
+    "expected_flow": "Consulta técnica"
+  },
+  {
+    "id": "rev-02",
+    "query": "Revisar este diff de Odoo buscando consumidores externos, edge cases y tests fantasma antes de aprobar",
+    "expected_skill": "odoo-review",
+    "expected_flow": "Consulta técnica"
+  },
+  {
+    "id": "rev-03",
+    "query": "Perform a read-only code review of the changed addon files and emit concrete failure scenarios",
+    "expected_skill": "odoo-review",
+    "expected_flow": "Exploración"
   }
 ]

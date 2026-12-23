@@ -1,6 +1,6 @@
 ---
 name: odoo-views-owl
-description: "Use when building or editing Odoo XML views, XPath inheritance, actions, wizards, asset bundles, or OWL 2/3 components (including Odoo 20): forms, lists, kanban, search views, dialogs, and frontend state."
+description: "Use when building or editing Odoo XML views, XPath inheritance, visual UI changes, HTML mockups, actions, wizards, asset bundles, or OWL 2/3 components (including Odoo 20): forms, lists, kanban, search views, dialogs, and frontend state."
 license: MIT
 metadata:
   author: antoniodavid
@@ -20,6 +20,7 @@ When `odoo-inspect` is in `PATH`, inspect views, entrypoints, and OWL assets fir
   - Odoo 17+ removes `attrs=` and `states=` in favor of direct Python expressions (`invisible=`, `readonly=`, `required=`).
   - Odoo 18+ replaces `<tree>` with `<list>` (including `view_mode`).
 - **Resilient XPath & shorthand matching**: anchor on semantic attributes (`name`, `data-key`, field names) rather than brittle positional indexes. Note that shorthand `<field name="..."/>` matches the first field at **any** depth (use explicit `xpath` when the name repeats in an inline subview); other tags match exact attribute sets. Check view priority when multiple addons inherit the same view.
+- **OCA precedence on XML/JS conventions**: follow `oca-conventions` when it differs from Odoo core style (inherit each view at most once keeping its `id`, avoid `position="replace"` or justify with comment + `priority > 100`, `user_id=False` on `ir.filters`, `_demo` suffix; JS `patch()` is allowed and standard for custom/OCA addons).
 - **`<template>` / `<asset>` `active` trap**: the `active` attribute is applied only on module install (`-i`), never on update (`-u`).
 - **Security note**: hiding buttons/fields with `invisible=` or `groups=` is UX, not access control. Mirror every restriction server-side (`odoo-security`).
 

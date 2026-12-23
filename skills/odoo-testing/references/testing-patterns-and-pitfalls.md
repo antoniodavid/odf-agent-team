@@ -7,6 +7,9 @@ Non-obvious issues that create flaky, misleading, or overly permissive Odoo test
 - By default, `TransactionCase` runs as superuser (`SUPERUSER_ID`), bypassing ACLs, record rules, and many company checks.
 - Always run behavioral and security tests with `.with_user(regular_user)` (and separate users for wrong group, wrong company, archived/inactive, and outsider) to prove both allowed and denied paths (`AccessError`).
 - **Call `self.env.invalidate_all()` right before acting as a restricted user/company**: cached field values skip model ACLs and record rules, letting tests pass on code that raises `AccessError` in production. (`assertRaises(AccessError)` clears cache automatically; field `groups` are checked even on cached reads.)
+- **Rebind `cls.*` records with `.with_env(self.env)`**: a record stored on `cls` during `setUpClass` keeps its original superuser `.env` even inside `@users("test_portal")`. Always call `self.record.with_env(self.env)` before asserting `AccessError`.
+- **`subTest` / `@users(...)` pollution**: the DB transaction and env cache are *not* reset between `subTest` iterations (and `@users('admin', 'demo')` uses `subTest` internally). Avoid creating records with fixed unique keys inside `@users(...)` or subsequent users will collide.
+- **External services & native patching**: mock external network boundaries using `cls.classPatch` / `self.patch` (Odoo 16+) or `unittest.mock.patch`. Tag opt-in live integration tests with `@tagged('-standard', 'external')` (or `'external_l10n'`) so default CI stays offline.
 
 ## Required Negative, Edge & Data-Isolation Cases
 

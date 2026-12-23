@@ -21,6 +21,7 @@ const EXPECTED_SKILLS = [
   "odoo-business-flows",
   "odoo-discovery",
   "odoo-modeling",
+  "odoo-review",
   "odoo-security",
   "odoo-testing",
   "odoo-views-owl",

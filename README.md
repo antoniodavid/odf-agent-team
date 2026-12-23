@@ -9,7 +9,7 @@ Lightweight, runtime-agnostic workflow and skills pack for **Odoo 16–20** deve
 ODF v2 replaces the heavy v1 delegation plugin and 51 fragmented skills with plain, portable markdown built around **checkout-first** discovery:
 
 - **2 agents (Model A)**: `odoo-engineer` (primary) and `odoo-reviewer` (independent, read-only).
-- **9 cohesive skills**: `odoo-workflow`, `odoo-discovery`, `odoo-modeling`, `odoo-views-owl`, `odoo-testing`, `odoo-security`, `odoo-business-flows`, `oca-conventions`, `oca-migration`.
+- **10 cohesive skills**: `odoo-workflow`, `odoo-discovery`, `odoo-modeling`, `odoo-views-owl`, `odoo-testing`, `odoo-security`, `odoo-business-flows`, `odoo-review`, `oca-conventions`, `oca-migration`.
 - **5 optional short commands**: `/odoo-spec`, `/odoo-mockup`, `/odoo-fix`, `/odoo-review`, `/odoo-migrate`.
 - **Zero runtime plugin, zero custom CLI, zero npm dependencies.**
 - **Skills teach discovery and verification** against the real Odoo checkout (`release.py`, `__manifest__.py`, local source) rather than copying Odoo docs or shipping stale compatibility tables.

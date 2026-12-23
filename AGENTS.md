@@ -12,7 +12,7 @@ Source repository for **ODF v2**, a lightweight, runtime-agnostic Odoo 16–20 w
 - **Checkout-first**: teach agents how to discover, understand, and verify Odoo against the real checkout (`release.py`, `__manifest__.py`, target branch, local source). Keep static version compatibility tables out of skills; store only non-obvious cross-version differences (Odoo 16–20) in `references/`.
 - **Zero runtime machinery**: keep zero delegation plugin, zero custom runtime CLI, and zero npm dependencies. Scripts in `scripts/` use Node built-ins only and run solely for validation/evals.
 - **Progressive disclosure**: keep every `SKILL.md` tight and actionable; move detailed patterns and cross-version gotchas into `references/`.
-- **Scoped OCA governance**: apply OCA style conventions where helpful, and scope OCA AI policy, PR workflow, and governance gates strictly to OCA targets.
+- **Scoped OCA governance & OCA-first style**: whenever OCA conventions differ from Odoo core style guidelines (layout, naming, XML IDs, `hooks.py`, `default=lambda`, `%(var)s`, JS `patch()`), **OCA conventions take precedence** while runtime/API behavior follows the target Odoo checkout. Scope OCA AI policy, Weblate `.po` rules, PR workflow, and maturity gates strictly to OCA targets.
 - **Honest verification & DB safety**: tie restrictions to real runtime permissions and authorized test databases. Without an authorized test DB, report static inspection rather than claiming runtime passes.
 
 ## Workspace & Git Safety
