@@ -43,7 +43,8 @@ Pick the lightest flow that matches the task's real risk and ambiguity. Never fo
 ## Piece-by-Piece Execution & Restart Rule
 
 - Break approved work into small, independently verifiable slices (keep models, views, OWL, security, and tests together when tightly coupled).
-- Cycle **RED → minimal change → GREEN**: watch the focused test fail for the expected reason, implement only what makes it pass, re-run **the exact same test**, then refactor cleanly.
+- Treat `odoo/release.py` (`version_info`) as the authoritative target Odoo version over branch names when they disagree.
+- Cycle **RED → minimal change → GREEN**: watch the focused test fail for the expected reason (for bugfixes, reverting the fix must deterministically break the test — de-flaking isn't a repro), implement only what makes it pass, re-run **the exact same test**, then refactor cleanly.
 - **Restart on divergence**: if a slice drifts from the approved spec or mockup and accumulates workarounds, discard that attempt and rebuild cleanly with what you learned instead of stacking patches.
 
 ## Independent Review (Evaluator–Optimizer)

@@ -13,11 +13,14 @@ Check `git remote -v`, `.github/PULL_REQUEST_TEMPLATE.md`, and manifest `website
 1. **Issue / scope check**: verify whether an approved issue or maintainer agreement exists for larger features.
 2. **Branch**: branch cleanly from the target Odoo version branch (e.g., `18.0`, `19.0`, `20.0`).
 3. **Commit message format**: `[TAG] module_name: concise description`
-   - Common tags: `[ADD]`, `[FIX]`, `[IMP]`, `[MIG]`, `[REF]`, `[REM]`.
+   - Common tags: `[ADD]`, `[FIX]`, `[IMP]`, `[MIG]`, `[REF]`, `[REM]`, `[MOV]`, `[PERF]`.
+   - Write why-first commit bodies (the diff shows what): include Steps to reproduce / Issue / Cause / Outcome on `[FIX]`, workload and before/after benchmarks on `[PERF]`, and separate `[MOV]` commits from `[REF]` so git history follows.
+   - Never fabricate ticket references or reproduction steps — ask the author or mark what is code-derived vs. missing.
    - Include `Assisted-by: <model-or-agent>` trailer when AI assisted development. **Never** list AI tools in `Co-authored-by:`.
-4. **Pre-PR local checks**: run repo-configured linters (`pre-commit`), tests, manifest/readme checks, and `git diff --check`. Report anything unrun explicitly.
-5. **Maturity expectations**: confirm `development_status` and review/test expectations from the target repo's contributing docs (`Alpha`/`Beta` vs `Production/Stable`).
-6. **Human publication gate**: prepare a reviewable draft PR description locally; **do not** push, open PRs, or post comments without explicit human approval.
+4. **PR hygiene**: one logical change per commit; rebase on the target branch and squash fixups (avoid merge commits or "address review" noise). Keep 72-char line wrapping in git commit bodies, and leave prose paragraphs unwrapped in GitHub PR descriptions.
+5. **Pre-PR local checks**: run repo-configured linters (`pre-commit`), tests, manifest/readme checks, and `git diff --check`. Report anything unrun explicitly.
+6. **Maturity expectations**: confirm `development_status` and review/test expectations from the target repo's contributing docs (`Alpha`/`Beta` vs `Production/Stable`).
+7. **Human publication gate**: prepare a reviewable draft PR description locally; **do not** push, open PRs, or post comments without explicit human approval.
 
 ## OCA Generative AI Obligations
 

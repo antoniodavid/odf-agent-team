@@ -36,3 +36,9 @@ Close every code-changing task with:
 1. Root cause / change summary and diff scope.
 2. Exact test and lint commands executed with their results.
 3. Explicit verification gaps (what was only statically inspected or remains untested).
+
+## 5. Deployment & No-`-u` / `noupdate` Awareness
+
+- Flag explicitly when Python code depends on updated XML, `noupdate="1"` records (templates, crons, rules), or schema changes so operators know whether a pull+restart suffices or `-u` + migration is mandatory.
+- Avoid making critical live security hotfixes depend solely on un-updated XML or `noupdate="1"` data.
+- Call out breaking public method signatures or renamed translatable source strings when targeting live stable branches.

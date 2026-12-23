@@ -6,7 +6,19 @@ Non-obvious traps that commonly cause subtle bugs or regressions. Confirm exact 
 
 - **Empty result sets**: in a `@api.depends` method, assign a value to **every** field on **every** record in `self` (including default/falsy values) or the ORM may raise cache-miss errors or keep stale values.
 - **Write recursion**: avoid triggering `write()` on `self` inside a stored compute; compute values directly on attributes. If an `inverse` updates dependent records, keep updates idempotent.
+- **`related` through x2many truncates silently**: never chain `One2many`/`Many2many` mid-path in a `related=` field. The ORM does not error — it silently reads only the first record at each x2many hop. Traverse via `Many2one` (ending on an x2many is safe).
+- **Shared `inverse` protection trap**: reusing one `inverse` across multiple fields protects *every* field sharing it while running, making uncached sibling fields read as `False`. Keep separate inverse methods when siblings must be read.
 - **Cross-transaction / raw SQL staleness**: after direct SQL updates or raw locks (`SELECT ... FOR UPDATE`), call `invalidate_recordset()` / `env.invalidate_all()` before rereading cached fields.
+
+## Record Comparison, Indexes & `sudo()` Overrides
+
+- **Compare records, not `.id`**: `line.partner_id == partner` also checks the model; `a.id == b.id` matches unrelated models sharing the same integer ID. Combine held recordsets with `|`, `&`, `-` and call `.ids` once at the end.
+- **Selective indexes**: skip `index=True` on low-cardinality fields (booleans, states). Use `index='btree_not_null'` on sparse searched fields (e.g., optional `Many2one`), `index='trigram'` for `like` searches, and `models.Index`/`models.UniqueIndex` (underscore-prefixed attribute) for multi-column indexes.
+- **`super()` with `sudo()`**: `super(Model, self.sudo())._helper()` avoids duplicating parent code, but returns a `sudo()` recordset — strip elevation with `.with_env(self.env)` before returning it to callers.
+
+## Transactions & Savepoints
+
+- **Caught exceptions keep prior writes**: catching an exception without `with self.env.cr.savepoint():` leaves every DB write made inside the `try` block committed with the request. Always wrap recovering write blocks in a savepoint (and bound batch loops: >64 savepoints per transaction degrade PostgreSQL).
 
 ## `NewId` & Virtual Records
 
@@ -34,6 +46,7 @@ Non-obvious traps that commonly cause subtle bugs or regressions. Confirm exact 
 - Strip untrusted keys with `clean_context()` before creating records programmatically across models or companies so a caller's `default_state` or `default_company_id` cannot leak into the new record.
 - Never trust `allowed_company_ids` from context without verifying the user's `company_ids`.
 
-## Raw SQL Parameterization
+## Raw SQL Parameterization & Cache Lifecycle
 
-- Use `from odoo.tools import SQL` whenever raw SQL is unavoidable (verify `odoo/tools/sql.py` in target checkout). Pass identifiers via `SQL.identifier(...)` and values as bound parameters; never use f-strings or `%` formatting.
+- Use `self.env.execute_query(SQL(...))` with `from odoo.tools import SQL` whenever raw SQL is unavoidable (verify `odoo/tools/sql.py` in target checkout). Pass identifiers via `SQL.identifier(table, col, to_flush=field)` (or `query.table.<field>`) so referenced fields auto-flush, and values as bound parameters; never use f-strings or `%` formatting.
+- For SQL **writes**: invalidate affected fields *before* the query (`invalidate_recordset(fnames)` when holding records, else `invalidate_model()`), then call `records.modified(fnames)` *after* so stored computes recompute (for relational fields, call `modified(fnames, before=True)` *before* invalidating so old-link targets recompute too). Raw SQL skips constraints, tracking, `write_date`/`write_uid`, and module `write()` overrides.

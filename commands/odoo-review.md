@@ -9,12 +9,12 @@ Run the **Evaluator–Optimizer** loop using `odoo-reviewer` in a fresh, read-on
 ## Steps
 
 1. **Build the review packet** in the current session:
-   - Detected Odoo version and local checkout path.
-   - `git diff` against `<base-ref>` (or current working tree/staged scope) and list of changed files.
+   - Pinned `HEAD` and `<base-ref>` SHAs read from the live checkout, plus `version_info` from `odoo/release.py` and local checkout path.
+   - `git diff` against `<base-ref>` (or current working tree/staged scope), list of changed files, and touched modules' `__manifest__.py` (`depends`).
    - Originating spec, acceptance criteria, or task intent (plus `docs/mockups/<slice>.html` if visual).
    - Exact test commands executed and their outputs (or explicit note if only statically inspected).
    - Output of `odoo-inspect --format text verify <module>` (plus `security <model> --only-local` when security files changed and `routes --only-local` when controllers changed) if `odoo-inspect` is available in `PATH` — run directly from the addon repository; lets read-only `odoo-reviewer` inspect references, views, ACLs, `ir.rule`, and routes without shell access.
    - Whether the repository or fork targets OCA.
 2. **Invoke `odoo-reviewer`** with the packet in an isolated read-only context (no edits, no shell, no subagents).
-3. **Present both axes separately**: **Standards Findings**, **Spec Findings**, and **Verification Gaps** with verdict (`APPROVE`, `CHANGES REQUESTED`, or `BLOCKED`).
+3. **Present both axes separately**: **Standards Findings**, **Spec Findings**, and **Verification Gaps** with verdict (`APPROVE`, `CHANGES REQUESTED`, or `BLOCKED`), plus the `Checked:` footer.
 4. **Close the loop**: if `CHANGES REQUESTED`, fix findings as `odoo-engineer`, re-run affected tests, and re-review if changes are substantive. Never auto-push, open PRs, or post external comments.

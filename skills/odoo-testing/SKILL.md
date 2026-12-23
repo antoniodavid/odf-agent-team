@@ -34,6 +34,7 @@ A test is **ghost** and must be fixed or removed if it:
 - Makes no assertion on observable behavior (e.g., only calls a method and checks it didn't crash).
 - Was never observed failing for the right reason (or trivially passes before the fix).
 - Uses tautologies (`assertTrue(True)`), swallows exceptions with bare `try/except`, or mocks the subject under test.
+- Asserts absence in Hoot/tours (`toHaveCount(0)`, `waitForNone`, `{ count: 0 }`) without a preceding positive check proving the triggering state rendered.
 - Masks missing coverage by treating **`skipped`** as **`passed`**.
 
 Review question: *what breaks if I delete this test?* If the answer is "nothing", rewrite it.
