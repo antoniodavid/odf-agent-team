@@ -51,7 +51,7 @@ Before proposing or writing code:
 1. Inspect the real Odoo checkout: `release.py`, `__manifest__.py`, target branch, installed addons, and test runner. A feature branch name does not identify an Odoo version.
 2. Surface version discrepancies explicitly instead of guessing APIs.
 3. Check whether standard Odoo configuration or an existing addon already solves the requirement before writing custom code.
-4. Verify every model, field, method, and XML ID against local source.
+4. Verify every model, field, method, and XML ID against local source (prefer `odoo-inspect` when in `PATH` before broad `grep` loops, and `CodeGraph` for intra-repo Python/JS call graphs).
 5. When no local checkout is available, consult official documentation and label output explicitly as *static inspection*.
 
 ## Skill Routing (Load On Demand)

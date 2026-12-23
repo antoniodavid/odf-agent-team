@@ -11,6 +11,8 @@ metadata:
 
 Verify ORM contracts against the target Odoo checkout before writing model code (`odoo/orm/` in Odoo 20; `odoo/models.py`, `odoo/fields.py`, and `odoo/api.py` in earlier series). Read neighboring core models to match conventions.
 
+When `odoo-inspect` is in `PATH`, run `odoo-inspect --format text model <model> --only-local`, `field <model.field> --only-local` (same-model + cross-model `@api.depends`/`constrains`), and `method <model.method> --only-local` (topological chain + `super()` break check) before editing ORM code.
+
 ## Core Design Rules
 
 - **Inheritance choices**:

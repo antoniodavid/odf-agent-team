@@ -14,6 +14,8 @@ Inspect the target checkout's real security conventions before editing:
 - **Access CSV format**: check core addons (e.g., `addons/sale/security/`): Odoo 16–19 use `security/ir.model.access.csv`; **Odoo 20** uses `security/ir.access.csv`. Confirm the exact column headers and loading rules in local source.
 - **User groups field**: verify `res.users` in `odoo/addons/base/models/res_users.py`: earlier series use `groups_id`; Odoo 19–20 use `group_ids` (explicitly assigned) and `all_group_ids` (explicit + implied).
 
+When `odoo-inspect` is in `PATH`, audit ACLs, record rules, field `groups=`, HTTP endpoints, and config keys with `odoo-inspect --format text security <model> --only-local`, `routes --only-local`, `config --only-local`, and `verify-refs <mod>` (validates XML `groups=`/`t-groups=`).
+
 ## Defense in Depth
 
 Enforce access across independent layers — hiding UI elements (`invisible=`, `groups=`) is UX, never security:

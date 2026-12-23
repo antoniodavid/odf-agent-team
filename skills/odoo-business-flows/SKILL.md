@@ -11,6 +11,8 @@ metadata:
 
 Do not re-implement standard ERP engines from memory. Locate and read the target core addon's models and tests in the local checkout first (e.g., `addons/account/`, `addons/sale/`, `addons/purchase/`, `addons/stock/`, `addons/mail/`, `addons/portal/`).
 
+When `odoo-inspect` is in `PATH`, map UI entrypoints, background jobs, HTTP endpoints, and system parameters before writing code with `odoo-inspect --format text actions <model> --only-local`, `automations [--model <m>] --only-local`, `routes --only-local`, and `config --only-local`.
+
 ## Cross-Cutting ERP Invariants
 
 - **Reuse core engines**: call Odoo's existing tax, fiscal position, pricelist, currency conversion, stock move, and mail/activity APIs instead of hand-coding business math.
