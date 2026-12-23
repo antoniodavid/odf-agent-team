@@ -58,8 +58,12 @@ Commands:
 - `odoo-inspect --format text method <model.method> [--module <mod>] [--only-local]` — topological override chain and `super()` chain-break check.
 - `odoo-inspect --format text views <model> [--module <mod>] [--only-local]` — base views grouped by type with inheritance trees and `<xpath>`.
 - `odoo-inspect --format text security <model> [--module <mod>] [--only-local]` — ACLs (`ir.model.access.csv` + Odoo 20 `ir.access.csv`), `ir.rule`, and field `groups=`.
+- `odoo-inspect --format text actions <model> [--module <mod>] [--only-local]` — `menuitem` breadcrumbs → `act_window` / `report` / `server` / `client` actions (domain, context, QWeb template, OWL tag).
+- `odoo-inspect --format text owl [--module <mod>] [--bundle <b>] [--symbol <s>] [--only-local]` — `manifest['assets']` directives, OWL `Component` + `template_path`, registries, `patch()`, and client QWeb.
+- `odoo-inspect --format text routes [--module <mod>] [--path <p>] [--only-local]` — `@http.route` inventory (`type`, `auth`, `methods`, `csrf`, `readonly`), security flags, and cross-addon route collisions.
 - `odoo-inspect --format text xml <mod.xmlid>` — full view/QWeb template inheritance tree (`<record>`, `<template inherit_id>`, `<t t-call>`, `<xpath>`).
-- `odoo-inspect --format text verify-refs <module>` — 2-phase `missing_ref`, `undeclared_dependency`, XML `groups=`/`t-groups=`/`<attribute name="groups">`, and informational `dynamic_ref` (`exit 1` on errors).
+- `odoo-inspect --format text verify-refs <module>` — 2-phase `missing_ref`, `undeclared_dependency`, XML `groups=`/`t-groups=`/`<attribute name="groups">` (`!`/`-`), and `dynamic_ref` (`exit 1` on errors).
+- `odoo-inspect --format text verify-views <module>` — static `<field name="...">` (mixins, `_inherits`, inline subviews) and simple `<xpath>`/`position=` targets across `depends` + cross-model ancestors (`exit 1` on errors).
 
 **Trust & efficiency rule:** treat `odoo-inspect` as the deterministic structural map (resolved paths, line numbers, `is_local`). Open only the returned `path:line` locations to inspect business logic — do not re-scan the whole repository with broad `grep` loops or ad-hoc AST scripts to re-verify what `odoo-inspect` already reported.
 
