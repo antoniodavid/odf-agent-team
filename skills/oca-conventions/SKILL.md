@@ -1,6 +1,6 @@
 ---
 name: oca-conventions
-description: "Use when applying OCA Python, XML, naming, hooks, or manifest conventions, scaffolding a new Odoo module, or preparing an OCA contribution (PR workflow, commit tags, Weblate, maturity levels, SemVer, and OCA Generative AI policy disclosure)."
+description: "Use when applying Odoo/OCA coding conventions, Python/XML style, naming, hooks, default=lambda, or manifest rules, scaffolding a new module, or preparing an OCA contribution (PR workflow, commit tags, Weblate, maturity levels, SemVer, AI disclosure)."
 license: MIT
 metadata:
   author: antoniodavid

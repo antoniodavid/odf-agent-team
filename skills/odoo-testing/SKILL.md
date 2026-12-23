@@ -15,7 +15,7 @@ Discover the project's documented test runner (`odoo-bin --test-enable`, Doodba 
 
 Confirm available base classes and JS runner in the target checkout (`odoo/tests/` and `addons/web/static/tests/`):
 
-- **`TransactionCase`** — fast ORM/model/security/business-logic tests inside a rolled-back transaction. Default choice for backend behavior.
+- **`TransactionCase`** — fast ORM/model/security/business-logic tests inside a rolled-back transaction. Default choice for backend behavior. For restricted-user/security tests, always call `self.env.invalidate_all()` before switching users and rebind `cls.*` records via `.with_env(self.env)`.
 - **`HttpCase`** — HTTP controllers, auth/CSRF, JSON endpoints, and browser **tours** (`start_tour`).
 - **JS unit tests** — **Hoot** in Odoo 18–20 (`web.assets_unit_tests`); QUnit in 16–17. Check `addons/web/static/tests/` for exact imports and helpers.
 
