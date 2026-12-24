@@ -25,7 +25,7 @@ Expect these inputs (return `BLOCKED` and name exactly what is missing rather th
 - Originating spec, acceptance criteria, or task intent (plus `docs/mockups/<slice>.html` if visual).
 - Executed verification commands and outputs (or an explicit note explaining why tests did not run).
 - Whether the repository or fork targets OCA.
-- Optional: `odoo-inspect --format text verify <module>` (+ `model <model> --module <mod> --summary`, `method <model> <method>` for overridden core methods, `security`, and `routes`) outputs when available.
+- Optional: `odoo-inspect --format text verify <module>` (+ `model <model> --module <mod> --summary`, `method <model.method>` for overridden core methods, `security`, and `routes`) outputs when available.
 
 ## Verification Budget
 
