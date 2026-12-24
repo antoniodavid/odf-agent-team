@@ -31,7 +31,7 @@ Expect these inputs (return `BLOCKED` and name exactly what is missing rather th
 
 - **Skill budget**: load `odoo-review` plus **at most 1 domain skill** strictly tied to the highest-risk changed area (no eager multi-skill loading).
 - **Reuse packet evidence**: trust packet `odoo-inspect` outputs (`verify`, `model --summary`, `method`, `security`, `routes`) and prior-round `file:line` core API citations instead of re-deriving them.
-- **Hard core-read cap**: never run broad `grep`/`glob` sweeps inside Odoo core (`odoo/models.py`, `odoo/addons/...`). Allow **at most 1 targeted `read` per unverified core contract** when a finding directly depends on it; never re-read a core file already verified in an earlier round. If deeper core verification is needed and absent from the packet, log it under `Verification Gaps`.
+- **Hard core-read cap**: never run broad exploratory `grep`/`glob` sweeps inside Odoo core (`odoo/models.py`, `odoo/addons/...`). When a core symbol is absent from the packet or outside `odoo-inspect`'s scope, allow a **single-file targeted `grep`** to find the line number plus **at most 1 targeted `read` per unverified core contract** when a finding directly depends on it; never re-read a core file already verified in an earlier round. (Pass 1 keeps targeted `grep` across local/custom addons for diff-external consumers.) If deeper core verification is needed and absent from the packet, log it under `Verification Gaps`.
 
 ## Two-Pass Execution
 

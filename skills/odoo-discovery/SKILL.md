@@ -51,7 +51,7 @@ When `odoo-inspect` is in `PATH` (`command -v odoo-inspect`), run it directly fr
 - `odoo-inspect --format text views <model> --only-local` — view trees by type (keeps required parent chains).
 - `odoo-inspect --format text verify <module> [--target <series>]` — refs + views (+ compat) gate (`exit 1` on errors).
 
-Read `references/odoo-inspect-cheatsheet.md` for all 18 subcommands, flags, and output formats. Trust returned canonical `path:line` entries and open only those lines. If `odoo-inspect` is absent, fall back cleanly to local search.
+Read `references/odoo-inspect-cheatsheet.md` for all 18 subcommands, flags, and output formats. Trust returned canonical `path:line` entries and open only those lines. If `odoo-inspect` is absent, returns no matches, or does not cover the lookup (e.g., `context` keys, error strings, internal Python/JS helpers, `getattr`/`t-call`, CSS classes, or framework internals), fall back cleanly to `CodeGraph` (intra-repo calls) or a **targeted `grep` scoped to a specific file or subsystem directory** — never a blind sweep across the entire Odoo core tree.
 
 ## 4. Cross-Version Checkpoints
 

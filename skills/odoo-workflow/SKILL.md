@@ -29,7 +29,7 @@ Pick the lightest flow that matches the task's real risk and ambiguity. Never fo
 ### Complex Features (`Entrevista → Diseño → TDD → Review`)
 
 1. Gather repository facts first via `odoo-discovery` (version, addons, existing standard behavior). Never ask the user for facts available in the checkout.
-2. Interview in concise rounds (numbered questions, each with a recommended default) until ambiguities, invariants, security, multi-company rules, and edge cases are closed.
+2. Interview in concise rounds using the runtime's interactive **`question`** tool (putting the recommended option first) when available, falling back to numbered plain text otherwise, until ambiguities, invariants, security, multi-company rules, and edge cases are closed.
 3. Write a concise spec (`docs/<slice>-spec.md` or user-chosen path) broken into small verifiable slices.
 4. **Gate**: obtain explicit user confirmation of the spec before writing the first test or line of production code.
 
