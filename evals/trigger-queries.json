@@ -1,0 +1,219 @@
+[
+  {
+    "id": "wf-01",
+    "query": "Necesito una feature compleja de aprobaciones multi-nivel; hazme entrevista y define el spec antes de programar",
+    "expected_skill": "odoo-workflow",
+    "expected_flow": "Feature compleja"
+  },
+  {
+    "id": "wf-02",
+    "query": "Should we restart this slice from scratch because it drifted from the approved spec and accumulated patches?",
+    "expected_skill": "odoo-workflow",
+    "expected_flow": "Feature compleja"
+  },
+  {
+    "id": "wf-03",
+    "query": "Before running tests, check database safety gates and whether this test DB is authorized",
+    "expected_skill": "odoo-workflow",
+    "expected_flow": "Cambio trivial"
+  },
+  {
+    "id": "disc-01",
+    "query": "Detect the Odoo version from release.py, __manifest__.py, and the target branch and flag any discrepancy",
+    "expected_skill": "odoo-discovery",
+    "expected_flow": "Exploración"
+  },
+  {
+    "id": "disc-02",
+    "query": "¿Dónde se define el modelo stock.move y qué XML ID tiene su vista en el checkout local de Odoo?",
+    "expected_skill": "odoo-discovery",
+    "expected_flow": "Consulta técnica"
+  },
+  {
+    "id": "disc-03",
+    "query": "Explora los addons instalados y los diffs entre versiones Odoo 16-20 antes de responder",
+    "expected_skill": "odoo-discovery",
+    "expected_flow": "Exploración"
+  },
+  {
+    "id": "mod-01",
+    "query": "Add a computed stored field with inverse and search methods on sale.order",
+    "expected_skill": "odoo-modeling",
+    "expected_flow": "Feature sencilla",
+    "files": ["models/sale_order.py"]
+  },
+  {
+    "id": "mod-02",
+    "query": "Agregar una restricción SQL y @api.constrains para evitar referencias duplicadas",
+    "expected_skill": "odoo-modeling",
+    "expected_flow": "Feature sencilla",
+    "files": ["models/res_partner.py"]
+  },
+  {
+    "id": "mod-03",
+    "query": "El total almacenado queda desactualizado porque falta una dependencia en @api.depends; corregir y revisar herencia",
+    "expected_skill": "odoo-modeling",
+    "expected_flow": "Bugfix",
+    "files": ["models/sale_order.py"]
+  },
+  {
+    "id": "owl-01",
+    "query": "Build a kanban view and OWL 3 component for the operations dashboard in Odoo 20",
+    "expected_skill": "odoo-views-owl",
+    "expected_flow": "Cambio visual",
+    "files": ["views/board_views.xml", "static/src/board.js"]
+  },
+  {
+    "id": "owl-02",
+    "query": "Diseñar un cambio visual con mockup HTML y luego ajustar la vista XML con XPath",
+    "expected_skill": "odoo-views-owl",
+    "expected_flow": "Cambio visual",
+    "files": ["views/sale_order_views.xml"]
+  },
+  {
+    "id": "owl-03",
+    "query": "Migrate OWL 2 useState and useService bus_service component to OWL 3 signal and BusPlugin",
+    "expected_skill": "odoo-views-owl",
+    "expected_flow": "Cambio trivial",
+    "files": ["static/src/panel.js"]
+  },
+  {
+    "id": "test-01",
+    "query": "Write a TransactionCase regression test reproducing the bug before fixing it (TDD RED-GREEN)",
+    "expected_skill": "odoo-testing",
+    "expected_flow": "Bugfix",
+    "files": ["tests/test_order.py"]
+  },
+  {
+    "id": "test-02",
+    "query": "Audit this test suite for anti-ghost tests, Hoot JS tests, and HttpCase stability",
+    "expected_skill": "odoo-testing",
+    "expected_flow": "Consulta técnica",
+    "files": ["static/tests/panel.test.js"]
+  },
+  {
+    "id": "test-03",
+    "query": "Añadir prueba de regresión bajo usuario restringido para validar un bug en wizard",
+    "expected_skill": "odoo-testing",
+    "expected_flow": "Bugfix",
+    "files": ["tests/test_wizard.py"]
+  },
+  {
+    "id": "sec-01",
+    "query": "Create ir.access.csv ACL and multi-company record rules for Odoo 20 without abusing sudo()",
+    "expected_skill": "odoo-security",
+    "expected_flow": "Feature sencilla",
+    "files": ["security/ir.access.csv"]
+  },
+  {
+    "id": "sec-02",
+    "query": "Auditar permisos, record rules y validación en frontera de un modelo con datos sensibles",
+    "expected_skill": "odoo-security",
+    "expected_flow": "Exploración",
+    "files": ["security/ir.model.access.csv"]
+  },
+  {
+    "id": "sec-03",
+    "query": "Fix unauthorized write bypass where a manager edits protected approval fields",
+    "expected_skill": "odoo-security",
+    "expected_flow": "Bugfix",
+    "files": ["models/approval.py"]
+  },
+  {
+    "id": "biz-01",
+    "query": "Compute vendor bill tax matching and fiscal position totals using Odoo's accounting engine",
+    "expected_skill": "odoo-business-flows",
+    "expected_flow": "Feature sencilla",
+    "files": ["models/account_move.py"]
+  },
+  {
+    "id": "biz-02",
+    "query": "Implement an external webhook HTTP controller with HMAC validation, OAuth2, and mail notifications",
+    "expected_skill": "odoo-business-flows",
+    "expected_flow": "Feature compleja",
+    "files": ["controllers/webhook.py"]
+  },
+  {
+    "id": "biz-03",
+    "query": "Revisar reglas de tarifas (pricelists), lotes y cron para propuestas de compras",
+    "expected_skill": "odoo-business-flows",
+    "expected_flow": "Consulta técnica"
+  },
+  {
+    "id": "oca-01",
+    "query": "Scaffold a new Odoo module with OCA __manifest__.py keys, naming, and XML/Python formatting",
+    "expected_skill": "oca-conventions",
+    "expected_flow": "Feature sencilla",
+    "files": ["__manifest__.py"]
+  },
+  {
+    "id": "oca-02",
+    "query": "Prepare an OCA contribution PR draft with [FIX] commit tags and OCA Generative AI policy disclosure",
+    "expected_skill": "oca-conventions",
+    "expected_flow": "Cambio trivial"
+  },
+  {
+    "id": "oca-03",
+    "query": "Verificar convención de nombres y formato XML/Python OCA en este cambio pequeño",
+    "expected_skill": "oca-conventions",
+    "expected_flow": "Cambio trivial"
+  },
+  {
+    "id": "mig-01",
+    "query": "Plan and migrate this OCA addon from Odoo 18.0 to 20.0 with idempotent pre/post migration scripts",
+    "expected_skill": "oca-migration",
+    "expected_flow": "Migración",
+    "files": ["migrations/20.0.1.0.0/post-migrate.py"]
+  },
+  {
+    "id": "mig-02",
+    "query": "Analizar breaking changes para migrar un módulo de inventario de Odoo 17 a 19",
+    "expected_skill": "oca-migration",
+    "expected_flow": "Migración"
+  },
+  {
+    "id": "mig-03",
+    "query": "Check OpenUpgrade analysis and validate migration scripts for upgrading sale_custom from 16.0 to 18.0",
+    "expected_skill": "oca-migration",
+    "expected_flow": "Migración"
+  },
+  {
+    "id": "rev-01",
+    "query": "Run an independent two-pass code review of this PR diff with Standards vs Spec verdicts",
+    "expected_skill": "odoo-review",
+    "expected_flow": "Consulta técnica"
+  },
+  {
+    "id": "rev-02",
+    "query": "Revisar este diff de Odoo buscando consumidores externos, edge cases y tests fantasma antes de aprobar",
+    "expected_skill": "odoo-review",
+    "expected_flow": "Consulta técnica"
+  },
+  {
+    "id": "rev-03",
+    "query": "Perform a read-only code review of the changed addon files and emit concrete failure scenarios",
+    "expected_skill": "odoo-review",
+    "expected_flow": "Exploración"
+  },
+  {
+    "id": "doodba-01",
+    "query": "Run invoke test on the devel database in this Doodba workspace and handle the port 8069 conflict",
+    "expected_skill": "doodba",
+    "expected_flow": "Bugfix",
+    "files": ["tasks.py", "devel.yaml"]
+  },
+  {
+    "id": "doodba-02",
+    "query": "Configurar addons.yaml, repos.yaml y git-aggregate en un entorno Doodba con devel.yaml y test.yaml",
+    "expected_skill": "doodba",
+    "expected_flow": "Exploración",
+    "files": ["odoo/custom/src/addons.yaml", "odoo/custom/src/repos.yaml"]
+  },
+  {
+    "id": "doodba-03",
+    "query": "Explain when to use invoke snapshot vs invoke resetdb or restoredb on devel in Doodba",
+    "expected_skill": "doodba",
+    "expected_flow": "Consulta técnica",
+    "files": ["tasks.py"]
+  }
+]

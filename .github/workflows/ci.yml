@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, v2]
   pull_request:
-    branches: [main]
+    branches: [main, v2]
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
@@ -13,58 +13,105 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  test:
+  validate:
     if: "!github.event.pull_request.draft"
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: true
-      matrix:
-        node-version: [22]
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Setup Node ${{ matrix.node-version }}
-        uses: actions/setup-node@v7
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: npm
+          node-version: 22
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Validate skills and trigger evals
+        run: npm test
 
-      - name: Typecheck
-        run: npm run typecheck
+      - name: Installer syntax and isolated smoke test
+        run: |
+          node --check bin/install.mjs
+          bash -n install.sh
+          ! node bin/install.mjs </dev/null
+          ! node bin/install.mjs --target ""
+          ! node bin/install.mjs --target opencode --dir ""
+          ! ./install.sh --target opencode --dir ""
+          ! ./install.sh --target agents --dir ""
+          ! ./install.sh --target opencode --dir --dry-run
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
 
-      - name: Unit tests
-        run: npm run test:unit -- --testTimeout=30000
-        env:
-          ODF_CONFIG_DIR: ${{ github.workspace }}
+          # Non-ODF user files that must survive migration and uninstall
+          mkdir -p "$tmp/oc/plugins" "$tmp/oc/agents" "$tmp/oc/commands" "$tmp/oc/skills/odf-old" "$tmp/oc/skills/custom-keep" "$tmp/ag/custom-keep"
+          echo '{"keep":true}' > "$tmp/oc/opencode.json"
+          echo "// keep" > "$tmp/oc/plugins/engram.ts"
+          echo "// v1" > "$tmp/oc/plugins/odf-delegation.ts"
+          echo "# v1 agent" > "$tmp/oc/agents/odoo_orchestrator.md"
+          echo "# v1 cmd" > "$tmp/oc/commands/odf-apply.md"
+          echo "# keep cmd" > "$tmp/oc/commands/skill-creator.md"
+          echo "# v1 skill" > "$tmp/oc/skills/odf-old/SKILL.md"
+          echo "keep" > "$tmp/oc/skills/custom-keep/SKILL.md"
+          echo "keep" > "$tmp/ag/custom-keep/SKILL.md"
 
-      - name: YAML scenarios
-        run: npm run test:yaml
-        env:
-          ODF_CONFIG_DIR: ${{ github.workspace }}
+          # Dry-run must not mutate disk
+          node bin/install.mjs --target opencode --dir "$tmp/oc" --dry-run
+          test -f "$tmp/oc/plugins/odf-delegation.ts"
+          test ! -d "$tmp/oc/backups"
 
-      - name: Registry validation
-        run: node scripts/odf-registry-validate.js
-        env:
-          ODF_CONFIG_DIR: ${{ github.workspace }}
+          # Install across all supported targets + verify v1 backup migration
+          node bin/install.mjs --target opencode --dir "$tmp/oc" --yes
+          test ! -e "$tmp/oc/plugins/odf-delegation.ts"
+          test ! -e "$tmp/oc/agents/odoo_orchestrator.md"
+          test ! -e "$tmp/oc/commands/odf-apply.md"
+          test ! -e "$tmp/oc/skills/odf-old"
+          test -f "$tmp/oc/opencode.json"
+          test -f "$tmp/oc/plugins/engram.ts"
+          test -f "$tmp/oc/commands/skill-creator.md"
+          test -f "$tmp/oc/skills/custom-keep/SKILL.md"
+          test "$(find "$tmp/oc/backups" -maxdepth 1 -type d -name 'odf-v1-before-v2-*' | wc -l)" -eq 1
+          test -f "$tmp/oc/backups"/odf-v1-before-v2-*/plugins/odf-delegation.ts
 
-      - name: Skill validation
-        run: node scripts/odf-skill-validate.js
-        env:
-          ODF_CONFIG_DIR: ${{ github.workspace }}
+          # Re-run must be idempotent (no duplicate backup)
+          node bin/install.mjs --target opencode --dir "$tmp/oc" --yes
+          test "$(find "$tmp/oc/backups" -maxdepth 1 -type d -name 'odf-v1-before-v2-*' | wc -l)" -eq 1
 
-      - name: Docs site check
-        run: npm run docs:check
+          ./install.sh --target antigravity --dir "$tmp/ag"
+          ./install.sh --target pi --dir "$tmp/pi"
+          ./install.sh --target claude --dir "$tmp/claude"
+          ./install.sh --target codex --dir "$tmp/codex"
+          ./install.sh --target project "$tmp/proj"
+
+          test -f "$tmp/oc/agents/odoo-reviewer.md"
+          test -f "$tmp/oc/commands/odoo-spec.md"
+          test -f "$tmp/oc/skills/doodba/SKILL.md"
+          test -f "$tmp/ag/odoo-discovery/SKILL.md"
+          test -f "$tmp/pi/doodba/SKILL.md"
+          test -f "$tmp/claude/odoo-review/SKILL.md"
+          test -f "$tmp/codex/oca-conventions/SKILL.md"
+          test -f "$tmp/proj/.opencode/agents/odoo-engineer.md"
+          test -f "$tmp/proj/.agents/skills/oca-conventions/SKILL.md"
+
+          ./install.sh --target opencode --dir "$tmp/oc" --uninstall
+          ./install.sh --target antigravity --dir "$tmp/ag" --uninstall
+          ./install.sh --target pi --dir "$tmp/pi" --uninstall
+          ./install.sh --target claude --dir "$tmp/claude" --uninstall
+          ./install.sh --target codex --dir "$tmp/codex" --uninstall
+          ./install.sh --target project "$tmp/proj" --uninstall
+
+          test ! -e "$tmp/oc/agents/odoo-reviewer.md"
+          test -f "$tmp/oc/opencode.json"
+          test ! -e "$tmp/ag/odoo-discovery"
+          test -f "$tmp/ag/custom-keep/SKILL.md"
+          test ! -e "$tmp/pi/doodba"
+          test ! -e "$tmp/claude/odoo-review"
+          test ! -e "$tmp/codex/oca-conventions"
+          test ! -e "$tmp/proj/.agents/skills/oca-conventions"
 
       - name: Diff check
         run: |
@@ -73,16 +120,3 @@ jobs:
           elif git rev-parse HEAD^ >/dev/null 2>&1; then
             git diff --check HEAD^ HEAD
           fi
-
-  auto-merge:
-    if: >
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      !github.event.pull_request.draft
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Merge PR
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh pr merge "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --squash --delete-branch

@@ -1,5 +1,3 @@
-# Repo: odf-agent-team — root .gitignore
-
 # Backups
 backups/
 
@@ -19,28 +17,13 @@ Thumbs.db
 *.swp
 *.swo
 
-# Cache
+# Cache and local artifacts
 .registry-cache.json
 *.backup.*
 .pre-version.*
 .atl/
-
-# Engram
 .engram/
-
-# CodeGraph (regenerable index)
 .codegraph/
-backups/
-
-# Regenerable visual-QA artifacts
-docs/*.visual-check.*
-
-# ODF runtime state: attempt ledgers and delegation token files must never be
-# committed, because a token file authorizes a seal.
 .odf/
-
-# Local OpenCode project scaffolding
 .opencode/
-
-# Local Engram export
 engram-export.json
