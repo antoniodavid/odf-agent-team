@@ -48,7 +48,7 @@ jobs:
           trap 'rm -rf "$tmp"' EXIT
 
           # Non-ODF user files that must survive migration and uninstall
-          mkdir -p "$tmp/oc/plugins" "$tmp/oc/agents" "$tmp/oc/commands" "$tmp/oc/skills/odf-old" "$tmp/oc/skills/custom-keep" "$tmp/ag/custom-keep"
+          mkdir -p "$tmp/oc/plugins" "$tmp/oc/agents" "$tmp/oc/commands" "$tmp/oc/skills/odf-old" "$tmp/oc/skills/custom-keep" "$tmp/ag/custom-keep" "$tmp/pi/agents"
           echo '{"keep":true}' > "$tmp/oc/opencode.json"
           echo "// keep" > "$tmp/oc/plugins/engram.ts"
           echo "// v1" > "$tmp/oc/plugins/odf-delegation.ts"
@@ -58,6 +58,7 @@ jobs:
           echo "# v1 skill" > "$tmp/oc/skills/odf-old/SKILL.md"
           echo "keep" > "$tmp/oc/skills/custom-keep/SKILL.md"
           echo "keep" > "$tmp/ag/custom-keep/SKILL.md"
+          echo "# keep pi agent" > "$tmp/pi/agents/keep-agent.md"
 
           # Dry-run must not mutate disk
           node bin/install.mjs --target opencode --dir "$tmp/oc" --dry-run
@@ -81,7 +82,7 @@ jobs:
           node bin/install.mjs --target opencode --dir "$tmp/oc" --yes
           test "$(find "$tmp/oc/backups" -maxdepth 1 -type d -name 'odf-v1-before-v2-*' | wc -l)" -eq 1
 
-          ./install.sh --target antigravity --dir "$tmp/ag"
+          ANTIGRAVITY_CONFIG_DIR="$tmp/gemini" ./install.sh --target antigravity --dir "$tmp/ag"
           ./install.sh --target pi --dir "$tmp/pi"
           ./install.sh --target claude --dir "$tmp/claude"
           ./install.sh --target codex --dir "$tmp/codex"
@@ -91,14 +92,19 @@ jobs:
           test -f "$tmp/oc/commands/odoo-spec.md"
           test -f "$tmp/oc/skills/doodba/SKILL.md"
           test -f "$tmp/ag/odoo-discovery/SKILL.md"
-          test -f "$tmp/pi/doodba/SKILL.md"
+          test -f "$tmp/gemini/plugins/odf-agent-team/plugin.json"
+          test -f "$tmp/gemini/plugins/odf-agent-team/rules/AGENTS.md"
+          test -f "$tmp/pi/skills/doodba/SKILL.md"
+          test -f "$tmp/pi/agents/odoo-engineer.md"
+          test -f "$tmp/pi/agents/odoo-reviewer.md"
+          test -f "$tmp/pi/agents/keep-agent.md"
           test -f "$tmp/claude/odoo-review/SKILL.md"
           test -f "$tmp/codex/oca-conventions/SKILL.md"
           test -f "$tmp/proj/.opencode/agents/odoo-engineer.md"
           test -f "$tmp/proj/.agents/skills/oca-conventions/SKILL.md"
 
           ./install.sh --target opencode --dir "$tmp/oc" --uninstall
-          ./install.sh --target antigravity --dir "$tmp/ag" --uninstall
+          ANTIGRAVITY_CONFIG_DIR="$tmp/gemini" ./install.sh --target antigravity --dir "$tmp/ag" --uninstall
           ./install.sh --target pi --dir "$tmp/pi" --uninstall
           ./install.sh --target claude --dir "$tmp/claude" --uninstall
           ./install.sh --target codex --dir "$tmp/codex" --uninstall
@@ -108,7 +114,11 @@ jobs:
           test -f "$tmp/oc/opencode.json"
           test ! -e "$tmp/ag/odoo-discovery"
           test -f "$tmp/ag/custom-keep/SKILL.md"
-          test ! -e "$tmp/pi/doodba"
+          test ! -e "$tmp/gemini/plugins/odf-agent-team"
+          test ! -e "$tmp/pi/skills/doodba"
+          test ! -e "$tmp/pi/agents/odoo-engineer.md"
+          test ! -e "$tmp/pi/agents/odoo-reviewer.md"
+          test -f "$tmp/pi/agents/keep-agent.md"
           test ! -e "$tmp/claude/odoo-review"
           test ! -e "$tmp/codex/oca-conventions"
           test ! -e "$tmp/proj/.agents/skills/oca-conventions"

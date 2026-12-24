@@ -83,9 +83,9 @@ Usage: ./install.sh --target <opencode|antigravity|pi|claude|codex|agents|all|pr
 Targets:
   opencode              Install agents, commands, and skills into OpenCode config
                         (default: ${XDG_CONFIG_HOME:-$HOME/.config}/opencode)
-  antigravity           Install only the 11 ODF v2 skills into ~/.agents/skills
-  agents                Alias for antigravity (~/.agents/skills)
-  pi                    Install only the 11 ODF v2 skills into ~/.pi/agent/skills
+  antigravity           Install plugin rules + 11 ODF v2 skills (~/.agents/skills)
+  agents                Install only the 11 ODF v2 skills into ~/.agents/skills
+  pi                    Install 2 Pi-native agents + 11 ODF v2 skills into ~/.pi/agent
   claude                Install only the 11 ODF v2 skills into ~/.claude/skills
   codex                 Install only the 11 ODF v2 skills into ~/.codex/skills
   all                   Install into every detected harness
@@ -207,7 +207,7 @@ handle_one() {
   case "$t" in
     opencode) dest="${TARGET_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode}" ;;
     antigravity|agents) dest="${TARGET_DIR:-$HOME/.agents/skills}" ;;
-    pi) dest="${TARGET_DIR:-$HOME/.pi/agent/skills}" ;;
+    pi) dest="${TARGET_DIR:-$HOME/.pi/agent}" ;;
     claude) dest="${TARGET_DIR:-$HOME/.claude/skills}" ;;
     codex) dest="${TARGET_DIR:-$HOME/.codex/skills}" ;;
     project)
@@ -228,6 +228,9 @@ handle_one() {
     echo "Uninstalling ODF v2 from target '$t' ($dest)..."
     if [[ "$t" == "opencode" ]]; then
       uninstall_opencode_bundle "$dest"
+    elif [[ "$t" == "pi" ]]; then
+      for skill in "${SKILLS[@]}"; do remove_path "$dest/skills/$skill"; done
+      for agent in "${AGENTS[@]}"; do remove_path "$dest/agents/$agent"; done
     elif [[ "$t" == "project" ]]; then
       uninstall_opencode_bundle "$dest/.opencode"
       for skill in "${SKILLS[@]}"; do remove_path "$dest/.agents/skills/$skill"; done
@@ -239,6 +242,8 @@ handle_one() {
     echo "Installing ODF v2 for target '$t' ($dest)..."
     if [[ "$t" == "opencode" ]]; then
       install_opencode_bundle "$dest"
+    elif [[ "$t" == "pi" ]]; then
+      for skill in "${SKILLS[@]}"; do install_skill "$skill" "$dest/skills"; done
     elif [[ "$t" == "project" ]]; then
       install_opencode_bundle "$dest/.opencode"
       for skill in "${SKILLS[@]}"; do install_skill "$skill" "$dest/.agents/skills"; done
