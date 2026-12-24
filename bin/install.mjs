@@ -121,7 +121,7 @@ function getHarnesses() {
       detectDir: path.join(home, ".agents"),
       defaultDir: path.join(home, ".agents", "skills"),
       bundle: "antigravity",
-      summary: `plugin rules + ${SKILLS.length} skills`,
+      summary: `${AGENTS.length} agents, plugin rules, ${SKILLS.length} skills`,
     },
     agents: {
       id: "agents",
@@ -166,12 +166,12 @@ function stripFrontmatter(text) {
   return normalized.slice(end + 4).replace(/^\n+/, "");
 }
 
-function getAntigravityPluginDir(dirExplicit) {
+function getAntigravityConfigDir(dirExplicit) {
   if (process.env.ANTIGRAVITY_CONFIG_DIR) {
-    return path.join(path.resolve(process.env.ANTIGRAVITY_CONFIG_DIR), "plugins", "odf-agent-team");
+    return path.resolve(process.env.ANTIGRAVITY_CONFIG_DIR);
   }
   if (dirExplicit) return null;
-  return path.join(os.homedir(), ".gemini", "config", "plugins", "odf-agent-team");
+  return path.join(os.homedir(), ".gemini", "config");
 }
 
 function writeTextFile(dst, content, dryRun) {
@@ -197,7 +197,7 @@ Usage:
 Targets (comma-separated or repeatable):
   opencode              Agents, commands, and skills -> \${XDG_CONFIG_HOME:-~/.config}/opencode
                         (backs up and removes legacy ODF v1 files automatically)
-  antigravity           Plugin rules (~/.gemini/config/plugins/odf-agent-team) + 11 skills -> ~/.agents/skills
+  antigravity           2 agents + plugin rules (~/.gemini/config) + 11 skills -> ~/.agents/skills
   agents                Skills only (lightweight) -> ~/.agents/skills
   pi                    2 Pi-native agents + 11 skills -> ~/.pi/agent
   claude                Skills only -> ~/.claude/skills
@@ -328,10 +328,12 @@ function detectV2Installed(targetInfo, dir) {
     );
   }
   if (targetInfo.bundle === "antigravity") {
-    const pluginDir = getAntigravityPluginDir(false);
+    const configDir = getAntigravityConfigDir(false);
     return (
       existsAny(path.join(dir, "odoo-workflow", "SKILL.md")) &&
-      (!pluginDir || existsAny(path.join(pluginDir, "plugin.json")))
+      (!configDir ||
+        (existsAny(path.join(configDir, "plugins", "odf-agent-team", "plugin.json")) &&
+          existsAny(path.join(configDir, "agents", "odoo-engineer", "agent.md"))))
     );
   }
   if (targetInfo.bundle === "pi") {
@@ -487,32 +489,77 @@ function uninstallOpenCodeBundle(base, dryRun) {
   }
 }
 
-function installAntigravityPlugin(pluginDir, dryRun) {
-  const manifest = JSON.stringify(
-    {
-      name: "odf-agent-team",
-      author: "antoniodavid",
-      repository: "https://github.com/antoniodavid/odf-agent-team",
-    },
-    null,
-    2,
-  ) + "\n";
+function installAntigravityExtras(configDir, dryRun) {
+  const pluginDir = path.join(configDir, "plugins", "odf-agent-team");
+  const manifest =
+    JSON.stringify(
+      {
+        name: "odf-agent-team",
+        version: getVersion(),
+        author: "antoniodavid",
+        repository: "https://github.com/antoniodavid/odf-agent-team",
+      },
+      null,
+      2,
+    ) + "\n";
 
   const engineerBody = stripFrontmatter(
     fs.readFileSync(path.join(ROOT, "agents", "odoo-engineer.md"), "utf8"),
   );
+  const reviewerBody = stripFrontmatter(
+    fs.readFileSync(path.join(ROOT, "agents", "odoo-reviewer.md"), "utf8"),
+  );
+
   const rulesContent = `---
 description: ODF v2 Odoo Engineer workflow rules — applies strictly when working inside Odoo, OCA, or Doodba repositories (Odoo 16-20).
 ---
 
 > **Scope**: Apply these rules **only** when working inside an Odoo, OCA, or Doodba repository or on an Odoo task. Do not apply them to non-Odoo projects.
 >
-> **Independent review in Antigravity**: Delegate read-only reviews to a read-only \`research\` subagent applying the portable \`odoo-review\` skill (Standards vs Spec, skill/core-read budgets).
+> **Independent review in Antigravity**: Delegate read-only reviews to the \`odoo-reviewer\` subagent (or a read-only \`research\` subagent fallback) applying the portable \`odoo-review\` skill (Standards vs Spec, skill/core-read budgets).
 
 ${engineerBody}`;
 
   writeTextFile(path.join(pluginDir, "plugin.json"), manifest, dryRun);
   writeTextFile(path.join(pluginDir, "rules", "AGENTS.md"), rulesContent, dryRun);
+
+  // Global custom agents: ~/.gemini/config/agents/{agent_name}/agent.md
+  // Omit `tools` on odoo-engineer so it safely inherits Antigravity's full default toolset.
+  const agEngineer = `---
+name: odoo-engineer
+description: Primary Odoo engineer (Odoo 16-20) — checkout-first discovery, spec/mockup workflows, implementation, and verified tests
+mainAgent: true
+subagent: true
+model: inherit
+---
+
+${engineerBody}`;
+
+  const agReviewer = `---
+name: odoo-reviewer
+description: Independent read-only Odoo code reviewer — audits standards, security, test quality, and spec fidelity in an isolated context
+tools:
+  - read_file
+  - run_command
+  - send_message
+mainAgent: false
+subagent: true
+model: inherit
+commandExecutionPolicy: sandbox
+---
+
+> **Read-only enforcement in Antigravity**: \`edit_file\`, \`write_file\`, and \`invoke_subagent\` are omitted. Use \`run_command\` strictly for read-only inspection (\`rg\`, \`git diff\`, \`odoo-inspect\`) — never edit files, touch databases, or publish changes.
+
+${reviewerBody}`;
+
+  writeTextFile(path.join(configDir, "agents", "odoo-engineer", "agent.md"), agEngineer, dryRun);
+  writeTextFile(path.join(configDir, "agents", "odoo-reviewer", "agent.md"), agReviewer, dryRun);
+}
+
+function uninstallAntigravityExtras(configDir, dryRun) {
+  removePath(path.join(configDir, "plugins", "odf-agent-team"), dryRun);
+  removePath(path.join(configDir, "agents", "odoo-engineer"), dryRun);
+  removePath(path.join(configDir, "agents", "odoo-reviewer"), dryRun);
 }
 
 function installPiBundle(base, dryRun) {
@@ -725,8 +772,8 @@ async function main() {
         for (const skill of SKILLS) {
           removePath(path.join(dest, skill), opts.dryRun);
         }
-        const pluginDir = getAntigravityPluginDir(opts.dirExplicit);
-        if (pluginDir) removePath(pluginDir, opts.dryRun);
+        const configDir = getAntigravityConfigDir(opts.dirExplicit);
+        if (configDir) uninstallAntigravityExtras(configDir, opts.dryRun);
       } else if (info.bundle === "pi") {
         uninstallPiBundle(dest, opts.dryRun);
       } else {
@@ -746,8 +793,8 @@ async function main() {
         for (const skill of SKILLS) {
           copySkill(skill, dest, opts.dryRun);
         }
-        const pluginDir = getAntigravityPluginDir(opts.dirExplicit);
-        if (pluginDir) installAntigravityPlugin(pluginDir, opts.dryRun);
+        const configDir = getAntigravityConfigDir(opts.dirExplicit);
+        if (configDir) installAntigravityExtras(configDir, opts.dryRun);
       } else if (info.bundle === "pi") {
         installPiBundle(dest, opts.dryRun);
       } else {
