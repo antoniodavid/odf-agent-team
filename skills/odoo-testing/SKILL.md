@@ -9,7 +9,7 @@ metadata:
 
 # Odoo Testing
 
-Discover the project's documented test runner (`odoo-bin --test-enable`, Doodba `test.yaml`, `pytest`, Hoot) and verify an **explicitly authorized test database** before running anything. Follow the DB safety rules in `odoo-workflow/references/db-safety-and-gates.md`.
+Discover the project's documented test runner (`odoo-bin --test-enable`, Doodba `test.yaml`, `pytest`, Hoot) and verify an **explicitly authorized test database** before running anything. In a Doodba workspace (`tasks.py` + `devel.yaml`), `devel` (`DB_FILTER=^devel$`) is the standard local test DB via `invoke test` — load the `doodba` skill for Doodba commands, port-8069 conflicts, and destructive-task gates. Follow the DB safety rules in `odoo-workflow/references/db-safety-and-gates.md`.
 
 ## Choose the Right Harness
 

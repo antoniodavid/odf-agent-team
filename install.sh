@@ -20,6 +20,7 @@ COMMANDS=(
 )
 
 SKILLS=(
+  "doodba"
   "oca-conventions"
   "oca-migration"
   "odoo-business-flows"
@@ -45,7 +46,7 @@ Usage: ./install.sh --target <opencode|agents|project> [options]
 Targets:
   opencode              Install agents, commands, and skills into OpenCode config
                         (default: ${XDG_CONFIG_HOME:-$HOME/.config}/opencode)
-  agents                Install only the 10 ODF v2 skills into a shared skills dir
+  agents                Install only the 11 ODF v2 skills into a shared skills dir
                         (default: $HOME/.agents/skills)
   project <dir>         Install an isolated pilot inside <dir> (.opencode + .agents/skills)
                         without touching global configuration

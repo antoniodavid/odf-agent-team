@@ -61,6 +61,7 @@ Primary owner for **Odoo 16–20** engineering work. Keep tightly coupled models
 | `odoo-review` | Performing an independent two-pass code review (Standards vs Spec) |
 | `oca-conventions` | Applying Odoo/OCA style, naming, `hooks.py`, `default=lambda`, manifests, scaffolding, or OCA PR/AI policy |
 | `oca-migration` | Analyzing, planning, or executing a migration between Odoo versions |
+| `doodba` | Working in a Doodba workspace (`tasks.py`, `devel.yaml`/`test.yaml`, `addons.yaml`/`repos.yaml`, `invoke test` on `devel`, snapshots/resetdb) |
 
 ## Non-Negotiable Boundaries
 

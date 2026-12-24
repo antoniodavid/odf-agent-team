@@ -194,5 +194,26 @@
     "query": "Perform a read-only code review of the changed addon files and emit concrete failure scenarios",
     "expected_skill": "odoo-review",
     "expected_flow": "Exploración"
+  },
+  {
+    "id": "doodba-01",
+    "query": "Run invoke test on the devel database in this Doodba workspace and handle the port 8069 conflict",
+    "expected_skill": "doodba",
+    "expected_flow": "Bugfix",
+    "files": ["tasks.py", "devel.yaml"]
+  },
+  {
+    "id": "doodba-02",
+    "query": "Configurar addons.yaml, repos.yaml y git-aggregate en un entorno Doodba con devel.yaml y test.yaml",
+    "expected_skill": "doodba",
+    "expected_flow": "Exploración",
+    "files": ["odoo/custom/src/addons.yaml", "odoo/custom/src/repos.yaml"]
+  },
+  {
+    "id": "doodba-03",
+    "query": "Explain when to use invoke snapshot vs invoke resetdb or restoredb on devel in Doodba",
+    "expected_skill": "doodba",
+    "expected_flow": "Consulta técnica",
+    "files": ["tasks.py"]
   }
 ]

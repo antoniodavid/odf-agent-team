@@ -2,7 +2,7 @@
 /**
  * ODF v2 Deterministic Contract Validator
  *
- * Pure Node (zero npm dependencies). Verifies all 9 skills, 2 agents,
+ * Pure Node (zero npm dependencies). Verifies all 11 skills, 2 agents,
  * 5 commands, reference integrity, read-only reviewer permissions,
  * and v2 authoring invariants.
  *
@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const EXPECTED_SKILLS = [
+  "doodba",
   "oca-conventions",
   "oca-migration",
   "odoo-business-flows",

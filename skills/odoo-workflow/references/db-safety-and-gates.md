@@ -5,6 +5,7 @@ Non-negotiable operational boundaries for Odoo testing, migrations, and reportin
 ## 1. Authorized Test Databases Only
 
 - Execute runtime tests only when the user's current scope explicitly names the exact test database and authorizes its use.
+- In a `doodba-copier-template` workspace (`tasks.py` + `devel.yaml`), `devel` (`DB_FILTER=^devel$`) is the default local dev/test database for non-destructive `invoke test` runs (see the `doodba` skill). Do not probe Postgres for unrelated databases; Section 2's separate-consent requirement still applies strictly to `invoke resetdb`, `invoke restoredb`, `invoke restore-snapshot`, and `invoke stop --purge`.
 - Warn when tests may mutate module state, schema, or test records inside that database.
 - Never run against customer, staging-with-client-data, or production databases.
 - If the exact test database name or authorization is missing, stop runtime execution and ask (or complete static inspection only).
