@@ -2,7 +2,7 @@
 
 Lightweight, runtime-agnostic workflow and skills pack for **Odoo 16–20** development.
 
-> **Status**: **v2.0.0** on `main` (and `v2`). The previous harness (`v1.6.2`) remains intact on branch `v1-legacy` and tag `v1.6.2`.
+> **Status**: **v2.0.1** on `main` (and `v2`). The previous harness (`v1.6.2`) remains intact on branch `v1-legacy` and tag `v1.6.2`.
 
 ## Why v2
 
@@ -29,7 +29,17 @@ ODF v2 replaces the heavy v1 delegation plugin and 51 fragmented skills with pla
 
 ## Install & Uninstall (Interactive Multi-Harness CLI)
 
-Zero npm dependencies (Node ≥ 18 built-ins). Works across **OpenCode**, **Antigravity** (`~/.agents/skills`), **Pi** (`~/.pi/agent/skills`), **Claude Code** (`~/.claude/skills`), **Codex** (`~/.codex/skills`), and isolated projects. Installing on OpenCode automatically backs up and removes legacy ODF v1 files (into `~/.config/opencode/backups/odf-v1-before-v2-*`) while preserving `opencode.json` and non-ODF plugins/skills.
+Zero npm dependencies (Node ≥ 18 built-ins). Works across **OpenCode**, **Antigravity**, **Pi**, **Claude Code**, **Codex**, and isolated projects:
+
+| Target | Installs |
+|---|---|
+| `opencode` | 2 agents, 5 commands, 11 skills → `~/.config/opencode` *(backs up & cleans legacy ODF v1 automatically, keeping `opencode.json` and non-ODF files)* |
+| `antigravity` | Native plugin rules (`~/.gemini/config/plugins/odf-agent-team/`) + 11 skills (`~/.agents/skills`) |
+| `pi` | 2 Pi-native agents (`odoo-engineer`, read-only `odoo-reviewer`) + 11 skills → `~/.pi/agent` |
+| `agents` | 11 skills only (lightweight) → `~/.agents/skills` |
+| `claude` | 11 skills → `~/.claude/skills` |
+| `codex` | 11 skills → `~/.codex/skills` |
+| `project <dir>` | Isolated `<dir>/.opencode` + `<dir>/.agents/skills` |
 
 ```bash
 # Interactive menu (auto-detects installed harnesses)
@@ -37,12 +47,13 @@ npx github:antoniodavid/odf-agent-team
 # or from a local clone:
 node bin/install.mjs
 
-# Remote one-liner (delegates to bin/install.mjs when Node is available)
-curl -fsSL https://raw.githubusercontent.com/antoniodavid/odf-agent-team/main/install.sh | bash -s -- --target opencode
+# Install full global bundle for OpenCode, Antigravity, and Pi
+npx github:antoniodavid/odf-agent-team --target opencode,antigravity,pi --yes
 
-# Non-interactive targets (comma-separated or repeatable)
-./install.sh --target opencode
-./install.sh --target opencode,antigravity,pi --yes
+# Remote one-liner (delegates to bin/install.mjs when Node is available)
+curl -fsSL https://raw.githubusercontent.com/antoniodavid/odf-agent-team/main/install.sh | bash -s -- --target opencode,antigravity,pi --yes
+
+# Other non-interactive examples
 ./install.sh --target all --yes
 ./install.sh --target project /path/to/odoo-project
 

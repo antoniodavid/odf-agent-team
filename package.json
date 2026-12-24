@@ -1,6 +1,6 @@
 {
   "name": "odf-agent-team",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Lightweight, runtime-agnostic Odoo development workflow and skills pack (Odoo 16-20)",
   "license": "MIT",
   "repository": {

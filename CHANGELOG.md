@@ -1,5 +1,13 @@
 # Changelog — ODF Agent Team
 
+## 2.0.1 (2026-12-24)
+
+### Added
+- **Full native harness bundles in `bin/install.mjs`**:
+  - **`antigravity`**: installs the 11 skills into `~/.agents/skills/` plus a native Antigravity plugin (`~/.gemini/config/plugins/odf-agent-team/{plugin.json,rules/AGENTS.md}`) derived from `agents/odoo-engineer.md` and scoped to Odoo/OCA/Doodba repositories. (`agents` remains a lightweight skills-only target.)
+  - **`pi`**: installs the 11 skills into `~/.pi/agent/skills/` plus Pi-native `odoo-engineer.md` and read-only `odoo-reviewer.md` agents into `~/.pi/agent/agents/` (derived from canonical `agents/` bodies with zero prompt drift).
+- Expanded CI smoke tests verifying Antigravity plugin install/uninstall, Pi agent+skill install/uninstall (preserving unrelated user agents), and `ANTIGRAVITY_CONFIG_DIR` isolation.
+
 ## 2.0.0 (2026-12-24)
 
 ### Added
