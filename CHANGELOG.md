@@ -4,7 +4,7 @@
 
 ### Added
 - **Full native harness bundles in `bin/install.mjs`**:
-  - **`antigravity`**: installs the 11 skills into `~/.agents/skills/` plus a native Antigravity plugin (`~/.gemini/config/plugins/odf-agent-team/{plugin.json,rules/AGENTS.md}`) derived from `agents/odoo-engineer.md` and scoped to Odoo/OCA/Doodba repositories. (`agents` remains a lightweight skills-only target.)
+  - **`antigravity`**: installs the 11 skills into `~/.agents/skills/`, 2 global custom agents (`~/.gemini/config/agents/{odoo-engineer,odoo-reviewer}/agent.md`, selectable via `/agents` or `agy --agent odoo-engineer`), and a versioned native Antigravity plugin (`~/.gemini/config/plugins/odf-agent-team/{plugin.json,rules/AGENTS.md}`) derived from `agents/odoo-engineer.md` and scoped to Odoo/OCA/Doodba repositories. (`agents` remains a lightweight skills-only target.)
   - **`pi`**: installs the 11 skills into `~/.pi/agent/skills/` plus Pi-native `odoo-engineer.md` and read-only `odoo-reviewer.md` agents into `~/.pi/agent/agents/` (derived from canonical `agents/` bodies with zero prompt drift).
 - Expanded CI smoke tests verifying Antigravity plugin install/uninstall, Pi agent+skill install/uninstall (preserving unrelated user agents), and `ANTIGRAVITY_CONFIG_DIR` isolation.
 
