@@ -48,7 +48,7 @@ jobs:
           trap 'rm -rf "$tmp"' EXIT
 
           # Non-ODF user files that must survive migration and uninstall
-          mkdir -p "$tmp/oc/plugins" "$tmp/oc/agents" "$tmp/oc/commands" "$tmp/oc/skills/odf-old" "$tmp/oc/skills/custom-keep" "$tmp/ag/custom-keep" "$tmp/pi/agents"
+          mkdir -p "$tmp/oc/plugins" "$tmp/oc/agents" "$tmp/oc/commands" "$tmp/oc/skills/odf-old" "$tmp/oc/skills/custom-keep" "$tmp/ag/custom-keep" "$tmp/pi/agents" "$tmp/gemini/agents/keep-agent"
           echo '{"keep":true}' > "$tmp/oc/opencode.json"
           echo "// keep" > "$tmp/oc/plugins/engram.ts"
           echo "// v1" > "$tmp/oc/plugins/odf-delegation.ts"
@@ -59,6 +59,7 @@ jobs:
           echo "keep" > "$tmp/oc/skills/custom-keep/SKILL.md"
           echo "keep" > "$tmp/ag/custom-keep/SKILL.md"
           echo "# keep pi agent" > "$tmp/pi/agents/keep-agent.md"
+          echo "# keep ag agent" > "$tmp/gemini/agents/keep-agent/agent.md"
 
           # Dry-run must not mutate disk
           node bin/install.mjs --target opencode --dir "$tmp/oc" --dry-run
@@ -94,6 +95,9 @@ jobs:
           test -f "$tmp/ag/odoo-discovery/SKILL.md"
           test -f "$tmp/gemini/plugins/odf-agent-team/plugin.json"
           test -f "$tmp/gemini/plugins/odf-agent-team/rules/AGENTS.md"
+          test -f "$tmp/gemini/agents/odoo-engineer/agent.md"
+          test -f "$tmp/gemini/agents/odoo-reviewer/agent.md"
+          test -f "$tmp/gemini/agents/keep-agent/agent.md"
           test -f "$tmp/pi/skills/doodba/SKILL.md"
           test -f "$tmp/pi/agents/odoo-engineer.md"
           test -f "$tmp/pi/agents/odoo-reviewer.md"
@@ -115,6 +119,9 @@ jobs:
           test ! -e "$tmp/ag/odoo-discovery"
           test -f "$tmp/ag/custom-keep/SKILL.md"
           test ! -e "$tmp/gemini/plugins/odf-agent-team"
+          test ! -e "$tmp/gemini/agents/odoo-engineer"
+          test ! -e "$tmp/gemini/agents/odoo-reviewer"
+          test -f "$tmp/gemini/agents/keep-agent/agent.md"
           test ! -e "$tmp/pi/skills/doodba"
           test ! -e "$tmp/pi/agents/odoo-engineer.md"
           test ! -e "$tmp/pi/agents/odoo-reviewer.md"

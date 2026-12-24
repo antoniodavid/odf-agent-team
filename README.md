@@ -34,7 +34,7 @@ Zero npm dependencies (Node ≥ 18 built-ins). Works across **OpenCode**, **Anti
 | Target | Installs |
 |---|---|
 | `opencode` | 2 agents, 5 commands, 11 skills → `~/.config/opencode` *(backs up & cleans legacy ODF v1 automatically, keeping `opencode.json` and non-ODF files)* |
-| `antigravity` | Native plugin rules (`~/.gemini/config/plugins/odf-agent-team/`) + 11 skills (`~/.agents/skills`) |
+| `antigravity` | 2 global agents (`~/.gemini/config/agents/{odoo-engineer,odoo-reviewer}/agent.md`, selectable via `/agents` or `agy --agent odoo-engineer`) + native plugin rules (`~/.gemini/config/plugins/odf-agent-team/`) + 11 skills (`~/.agents/skills`) |
 | `pi` | 2 Pi-native agents (`odoo-engineer`, read-only `odoo-reviewer`) + 11 skills → `~/.pi/agent` |
 | `agents` | 11 skills only (lightweight) → `~/.agents/skills` |
 | `claude` | 11 skills → `~/.claude/skills` |
