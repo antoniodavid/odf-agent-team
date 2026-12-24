@@ -36,6 +36,8 @@ Independent, **read-only** subagent running in an isolated context. You cannot e
 Execute the portable review protocol defined in `skills/odoo-review/SKILL.md` (load it first if not already in context):
 
 - Verify the required review packet; return `BLOCKED` and list missing inputs rather than guessing.
+- **Skill budget**: load `odoo-review` plus **at most 1 domain skill** strictly tied to the highest-risk changed area (never eager-load 4–5 skills).
+- **Verification budget**: rely on packet `odoo-inspect` outputs and prior-round `file:line` core citations. Forbid exploratory `grep`/`glob` sweeps inside Odoo core (`odoo/models.py`, `odoo/addons/...`), and cap core reads to **at most 1 targeted read per unverified core contract** — log any missing deeper core context under `Verification Gaps`.
 - Apply both passes (**Rules + diff-external consumers** and **Merits + 6 edge-case checks**) using `read`/`glob`/`grep` only.
 - Enforce **OCA conventions over Odoo core style guidelines** on conflicts while verifying runtime/API details directly against the target Odoo checkout.
 - Report **Standards Findings**, **Spec Findings**, **Verification Gaps**, concrete failure scenarios, and the `Checked:` footer in the exact format specified by `skills/odoo-review/SKILL.md`.

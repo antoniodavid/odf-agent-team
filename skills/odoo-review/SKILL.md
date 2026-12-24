@@ -25,12 +25,13 @@ Expect these inputs (return `BLOCKED` and name exactly what is missing rather th
 - Originating spec, acceptance criteria, or task intent (plus `docs/mockups/<slice>.html` if visual).
 - Executed verification commands and outputs (or an explicit note explaining why tests did not run).
 - Whether the repository or fork targets OCA.
-- Optional: `odoo-inspect --format text verify <module>` (+ `security`/`routes`) outputs when available.
+- Optional: `odoo-inspect --format text verify <module>` (+ `model <model> --module <mod> --summary`, `method <model> <method>` for overridden core methods, `security`, and `routes`) outputs when available.
 
 ## Verification Budget
 
-- **Reuse verified packet evidence**: rely on `odoo-inspect` outputs and prior-round `file:line` core API citations passed in the review packet instead of re-deriving them.
-- **Targeted core reads only**: open Odoo core internals (`odoo/models.py`, `registry.py`, `ir_ui_view.py`, `ir_qweb.py`, `convert.py`) *only* when a specific finding hinges on an unverified core contract or version-sensitive behavior — never re-read core internals already confirmed in an earlier round.
+- **Skill budget**: load `odoo-review` plus **at most 1 domain skill** strictly tied to the highest-risk changed area (no eager multi-skill loading).
+- **Reuse packet evidence**: trust packet `odoo-inspect` outputs (`verify`, `model --summary`, `method`, `security`, `routes`) and prior-round `file:line` core API citations instead of re-deriving them.
+- **Hard core-read cap**: never run broad `grep`/`glob` sweeps inside Odoo core (`odoo/models.py`, `odoo/addons/...`). Allow **at most 1 targeted `read` per unverified core contract** when a finding directly depends on it; never re-read a core file already verified in an earlier round. If deeper core verification is needed and absent from the packet, log it under `Verification Gaps`.
 
 ## Two-Pass Execution
 
