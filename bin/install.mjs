@@ -540,9 +540,6 @@ tools:
   - manage_subagents
   - send_message
   - search_web
-  - call_mcp_tool
-  - list_resources
-  - read_resource
 mainAgent: true
 subagent: true
 model: inherit
