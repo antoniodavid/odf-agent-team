@@ -1,6 +1,6 @@
 # ODF v2 — Spec de Arquitectura y Workflow
 
-> **Estado**: Todos los slices (1–8) completados en la rama `v2` (`2.0.0-alpha.1`). La versión anterior (`v1.6.2`) permanece intacta en `main` y en el tag `v1.6.2`.
+> **Estado**: **v2.0.0** publicada en `main` (slices 1–9). La versión anterior (`v1.6.2`) permanece intacta en la rama `v1-legacy` y en el tag `v1.6.2`.
 
 ## 1. Objetivo y filosofía
 
@@ -95,11 +95,11 @@ Las skills reemplazan a los antiguos subagentes especialistas por capa para evit
 - **Capa 2 — Escenarios conductuales bajo demanda (`evals/scenarios/`)**:
   - 5–6 escenarios reales con rúbrica verificable: bugfix, feature compleja con entrevista, cambio visual con mockup, contribución OCA, migración y discrepancia de versión en checkout.
 
-## 9. Instalador multi-target (`install.sh`)
+## 9. Instalador interactivo multi-harness (`bin/install.mjs` + `install.sh`)
 
-- `--target opencode` → instala en `~/.config/opencode/` (o `$XDG_CONFIG_HOME/opencode/`).
-- `--target agents` → instala skills en `~/.agents/skills/` (Antigravity, Codex, Claude Code).
-- `--target project <dir>` → piloto aislado dentro de un proyecto sin modificar configuración global.
+- CLI en Node puro (cero dependencias npm, ejecutable vía `node bin/install.mjs` o `npx github:antoniodavid/odf-agent-team`) + wrapper `install.sh` con soporte remoto `curl | bash` y fallback Bash puro.
+- Targets: `opencode` (`~/.config/opencode/`), `antigravity` / `agents` (`~/.agents/skills/`), `pi` (`~/.pi/agent/skills/`), `claude` (`~/.claude/skills/`), `codex` (`~/.codex/skills/`), `all` (todos los detectados) y `project <dir>`.
+- Limpieza/respaldo automático e idempotente de artefactos legacy ODF v1 en OpenCode hacia `backups/odf-v1-before-v2-<timestamp>/`, preservando `opencode.json` y archivos no-ODF.
 
 ## 10. Plan de entrega por slices
 
@@ -111,3 +111,4 @@ Las skills reemplazan a los antiguos subagentes especialistas por capa para evit
 - [x] **Slice 6 — Evals (2 capas) + `install.sh` multi-target**: `scripts/validate-skills.js`, `scripts/run-trigger-evals.js`, `evals/`, `install.sh` y verificación completa.
 - [x] **Slice 7 — Endurecimiento post-auditoría (`odoo-inspect v0.6.0`, Odoo 20 oficial, docs OCA)**: skill portable `odoo-review` (10 skills), precedencia **OCA-first**, `/odoo-review` solo-diagnóstico con tope de 2 rondas y presupuesto de core-reads, *progressive disclosure* real en `odoo-engineer.md` (sin *eager loading*), comandos sincronizados con `odoo-inspect verify`, checks automáticos de deriva en `validate-skills.js` y rúbrica de telemetría en escenarios Layer 2.
 - [x] **Slice 8 — Presupuesto duro de `odoo-reviewer`, skill `doodba` (DB `devel`) e higiene de release v2**: tope explícito de skills (`odoo-review` + máx. 1 skill de dominio) y lecturas de core en `odoo-reviewer` con paquetes `odoo-inspect model/method` en `/odoo-review`, nueva skill `doodba` (convención `devel` para `invoke test`, sin sondeo `psql -l`), actualización de `CHANGELOG.md`, `README.md`, `docs/v2-spec.md` y `AGENTS.md` para 11 skills.
+- [x] **Slice 9 — CLI instalador interactivo multi-harness (`bin/install.mjs`) + migración automática de v1 + release `v2.0.0` en `main`**: menú interactivo con autodetección (`opencode`, `antigravity`, `pi`, `claude`, `codex`, `all`, `project`), soporte `npx` y `curl | bash`, respaldo/limpieza idempotente de v1 en OpenCode, tests de smoke en CI y promoción `v2 → main` (`v1-legacy` preserva v1).

@@ -1,6 +1,6 @@
 # ODF v2 — AGENTS.md
 
-Source repository for **ODF v2**, a lightweight, runtime-agnostic Odoo 16–20 workflow and skills pack. This repo is **not** an Odoo project itself; v1.6.2 remains intact on `main` and tag `v1.6.2`.
+Source repository for **ODF v2**, a lightweight, runtime-agnostic Odoo 16–20 workflow and skills pack. This repo is **not** an Odoo project itself; `v1.6.2` remains intact on branch `v1-legacy` and tag `v1.6.2`.
 
 ## Source Pointers
 

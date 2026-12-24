@@ -1,20 +1,20 @@
 # Changelog — ODF Agent Team
 
-## Unreleased (2.0.0-alpha.1)
+## 2.0.0 (2026-12-24)
 
 ### Added
-- **ODF v2 lightweight, runtime-agnostic workflow** for **Odoo 16–20**, keeping `v1.6.2` intact on `main` and tag `v1.6.2`.
+- **ODF v2 lightweight, runtime-agnostic workflow** for **Odoo 16–20**, keeping `v1.6.2` intact on branch `v1-legacy` and tag `v1.6.2`.
+- **Interactive multi-harness installer CLI** (`bin/install.mjs`, zero npm dependencies, `npx github:antoniodavid/odf-agent-team`): auto-detects **OpenCode**, **Antigravity** (`~/.agents/skills`), **Pi** (`~/.pi/agent/skills`), **Claude Code** (`~/.claude/skills`), and **Codex** (`~/.codex/skills`), supports isolated `--target project`, `--dry-run`, `--uninstall`, comma-separated multi-target flags, remote `curl | bash` bootstrap via `install.sh`, and **automatic idempotent backup & cleanup of legacy ODF v1 files** on OpenCode.
 - **Portable `odoo-review` skill** (two-pass Standards vs Spec review protocol, report-only `/odoo-review` by default with a 2-round fix/re-review cap, explicit skill budget and hard core-read cap).
 - **`doodba` skill** grounded in `Tecnativa/doodba-copier-template` (`tasks.py`, `devel.yaml`/`test.yaml`, `addons.yaml`/`repos.yaml`, `devel` as the standard local dev/test DB, port-8069 HTTP/Hoot/tour handling, Odoo ≤ 19 vs ≥ 20 DB commands, and explicit consent gates for destructive tasks).
 - **2-layer eval suite** (`scripts/validate-skills.js` and `scripts/run-trigger-evals.js` with pure Node built-ins; 33 trigger queries + 7 Layer 2 behavioral scenarios with a 5-metric telemetry rubric).
-- **Multi-target installer** (`install.sh` supporting `--target opencode`, `--target agents`, and `--target project`, with `--dry-run`, `--uninstall`, and fail-closed flag validation).
 
 ### Changed
 - **Topology simplified to Model A (2 agents)**: `odoo-engineer` (primary, on-demand skill loading) and `odoo-reviewer` (independent, read-only).
 - **51 skills consolidated into 11 cohesive skills**: `doodba`, `oca-conventions`, `oca-migration`, `odoo-business-flows`, `odoo-discovery`, `odoo-modeling`, `odoo-review`, `odoo-security`, `odoo-testing`, `odoo-views-owl`, and `odoo-workflow`.
 - **23 commands reduced to 5 short commands**: `/odoo-spec`, `/odoo-mockup`, `/odoo-fix`, `/odoo-review`, and `/odoo-migrate`.
 - **Checkout-first discovery & OCA-first style precedence**: removed stale static compatibility tables in favor of inspecting `release.py`, `__manifest__.py`, target branch, and optional `odoo-inspect` CLI (`v0.6.0+` defaults); `oca-conventions` takes precedence over Odoo core style guidelines while target checkout wins on runtime/API behavior.
-- **Zero runtime plugin, zero custom CLI, zero npm dependencies.**
+- **Zero runtime plugin, zero custom runtime CLI, zero npm dependencies.**
 
 ## 1.6.2 (2026-10-26)
 

@@ -2,7 +2,7 @@
 
 Lightweight, runtime-agnostic workflow and skills pack for **Odoo 16–20** development.
 
-> **Status**: Slices 1–8 completed on branch `v2` (`2.0.0-alpha.1`). The previous harness (`v1.6.2`) remains intact on `main` and tag `v1.6.2`.
+> **Status**: **v2.0.0** on `main` (and `v2`). The previous harness (`v1.6.2`) remains intact on branch `v1-legacy` and tag `v1.6.2`.
 
 ## Why v2
 
@@ -27,21 +27,28 @@ ODF v2 replaces the heavy v1 delegation plugin and 51 fragmented skills with pla
 | Cambio visual | Comprender → Mockup cuando aporte valor → Implementar → Verificar |
 | Migración | Analizar → Planificar → Migrar → Validar |
 
-## Install & Uninstall
+## Install & Uninstall (Interactive Multi-Harness CLI)
+
+Zero npm dependencies (Node ≥ 18 built-ins). Works across **OpenCode**, **Antigravity** (`~/.agents/skills`), **Pi** (`~/.pi/agent/skills`), **Claude Code** (`~/.claude/skills`), **Codex** (`~/.codex/skills`), and isolated projects. Installing on OpenCode automatically backs up and removes legacy ODF v1 files (into `~/.config/opencode/backups/odf-v1-before-v2-*`) while preserving `opencode.json` and non-ODF plugins/skills.
 
 ```bash
-# OpenCode (agents + commands + skills into ${XDG_CONFIG_HOME:-~/.config}/opencode)
+# Interactive menu (auto-detects installed harnesses)
+npx github:antoniodavid/odf-agent-team
+# or from a local clone:
+node bin/install.mjs
+
+# Remote one-liner (delegates to bin/install.mjs when Node is available)
+curl -fsSL https://raw.githubusercontent.com/antoniodavid/odf-agent-team/main/install.sh | bash -s -- --target opencode
+
+# Non-interactive targets (comma-separated or repeatable)
 ./install.sh --target opencode
-
-# Shared skills dir (~/.agents/skills — Antigravity, Codex, Claude Code)
-./install.sh --target agents
-
-# Isolated pilot inside one project without touching global config
+./install.sh --target opencode,antigravity,pi --yes
+./install.sh --target all --yes
 ./install.sh --target project /path/to/odoo-project
 
-# Preview actions or cleanly remove only ODF v2 files
-./install.sh --target agents --dry-run
-./install.sh --target agents --uninstall
+# Preview actions or cleanly remove only ODF v2 managed files
+./install.sh --target opencode --dry-run
+./install.sh --target pi --uninstall
 ```
 
 ## Validation & Evals
@@ -63,7 +70,7 @@ ODF v2 works with zero external tools, and automatically leverages [`odoo-inspec
 - **No runtime plugin or custom CLI**: plain markdown (`agents/`, `skills/`, `commands/`) portable across OpenCode, Antigravity, Claude Code, and Codex.
 - **51 → 11 cohesive skills**: replaces fragmented per-layer skills and old `odf-*` workflow scripts with on-demand progressive disclosure (including `doodba` and portable `odoo-review`).
 - **Model A (2 agents)**: `odoo-engineer` implements and tests directly; `odoo-reviewer` runs independent, read-only two-pass reviews with strict skill/core-read budgets.
-- **`v1.6.2` remains intact**: the legacy harness stays untouched on branch `main` and tag `v1.6.2` while `v2` is validated.
+- **`v1.6.2` remains intact**: the legacy harness stays untouched on branch `v1-legacy` and tag `v1.6.2`; installing v2 into OpenCode backs up v1 automatically.
 
 ## Documentation
 
