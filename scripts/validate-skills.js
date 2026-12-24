@@ -286,22 +286,27 @@ function validateAgents() {
 }
 
 function validateInstallerSync() {
-  const installerPath = path.join(ROOT, "install.sh");
-  const rel = path.relative(ROOT, installerPath);
-  if (!fs.existsSync(installerPath)) {
-    fail("installer-missing", rel, "install.sh does not exist");
-    return;
-  }
-  const text = fs.readFileSync(installerPath, "utf8");
-  const match = text.match(/SKILLS=\(([\s\S]*?)\)/);
-  if (!match) {
-    fail("installer-skills", rel, "could not locate SKILLS=(...) array");
-    return;
-  }
-  const block = match[1];
-  for (const skill of EXPECTED_SKILLS) {
-    if (!new RegExp(`"${skill}"`).test(block)) {
-      fail("installer-skills-drift", rel, `SKILLS array is missing "${skill}"`);
+  const checks = [
+    { file: path.join(ROOT, "install.sh"), re: /SKILLS=\(([\s\S]*?)\)/, label: "SKILLS=(...) array" },
+    { file: path.join(ROOT, "bin", "install.mjs"), re: /const SKILLS = \[([\s\S]*?)\];/, label: "SKILLS array" },
+  ];
+  for (const check of checks) {
+    const rel = path.relative(ROOT, check.file);
+    if (!fs.existsSync(check.file)) {
+      fail("installer-missing", rel, `${rel} does not exist`);
+      continue;
+    }
+    const text = fs.readFileSync(check.file, "utf8");
+    const match = text.match(check.re);
+    if (!match) {
+      fail("installer-skills", rel, `could not locate ${check.label}`);
+      continue;
+    }
+    const block = match[1];
+    for (const skill of EXPECTED_SKILLS) {
+      if (!new RegExp(`"${skill}"`).test(block)) {
+        fail("installer-skills-drift", rel, `${check.label} is missing "${skill}"`);
+      }
     }
   }
 }

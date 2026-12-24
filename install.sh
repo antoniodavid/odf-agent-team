@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# ODF v2 Multi-Target Installer
-# Zero external dependencies. Removes only explicit ODF v2 files on --uninstall.
+# ODF v2 Multi-Harness Installer Wrapper
+# Delegates to bin/install.mjs when Node >= 18 is available (supports interactive menu + v1 backup).
+# Works both inside a local checkout and remotely via `curl -fsSL .../install.sh | bash`.
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SOURCE="${BASH_SOURCE[0]-}"
+if [[ -n "$SOURCE" && -f "$SOURCE" ]]; then
+  SCRIPT_DIR="$(cd "$(dirname "$SOURCE")" && pwd)"
+else
+  SCRIPT_DIR=""
+fi
 
 AGENTS=(
   "odoo-engineer.md"
@@ -33,6 +39,37 @@ SKILLS=(
   "odoo-workflow"
 )
 
+# Remote bootstrap when executed via curl | bash (no local skills/ directory)
+TMP_DIR=""
+cleanup_tmp() {
+  if [[ -n "$TMP_DIR" && -d "$TMP_DIR" ]]; then
+    rm -rf "$TMP_DIR"
+  fi
+}
+trap cleanup_tmp EXIT
+
+if [[ -z "$SCRIPT_DIR" || ! -d "$SCRIPT_DIR/skills" ]]; then
+  ODF_REF="${ODF_REF:-main}"
+  TMP_DIR="$(mktemp -d)"
+  TARBALL_URL="https://github.com/antoniodavid/odf-agent-team/archive/refs/heads/${ODF_REF}.tar.gz"
+  if [[ "$ODF_REF" == v* ]]; then
+    TARBALL_URL="https://github.com/antoniodavid/odf-agent-team/archive/refs/tags/${ODF_REF}.tar.gz"
+  fi
+  echo "Downloading ODF (${ODF_REF}) from ${TARBALL_URL}..."
+  curl -fsSL "$TARBALL_URL" | tar -xz -C "$TMP_DIR"
+  SCRIPT_DIR="$(find "$TMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+  if [[ -z "$SCRIPT_DIR" || ! -d "$SCRIPT_DIR/skills" ]]; then
+    echo "Error: failed to unpack ODF archive from ${TARBALL_URL}" >&2
+    exit 1
+  fi
+fi
+
+# Prefer the zero-dependency Node CLI when available (interactive menu, multi-target, v1 migration)
+if [[ -f "$SCRIPT_DIR/bin/install.mjs" ]] && command -v node >/dev/null 2>&1; then
+  exec node "$SCRIPT_DIR/bin/install.mjs" "$@"
+fi
+
+# Pure-bash fallback (when Node is unavailable)
 TARGET=""
 TARGET_DIR=""
 DIR_EXPLICIT=0
@@ -41,15 +78,18 @@ UNINSTALL=0
 
 usage() {
   cat <<'EOF'
-Usage: ./install.sh --target <opencode|agents|project> [options]
+Usage: ./install.sh --target <opencode|antigravity|pi|claude|codex|agents|all|project> [options]
 
 Targets:
   opencode              Install agents, commands, and skills into OpenCode config
                         (default: ${XDG_CONFIG_HOME:-$HOME/.config}/opencode)
-  agents                Install only the 11 ODF v2 skills into a shared skills dir
-                        (default: $HOME/.agents/skills)
+  antigravity           Install only the 11 ODF v2 skills into ~/.agents/skills
+  agents                Alias for antigravity (~/.agents/skills)
+  pi                    Install only the 11 ODF v2 skills into ~/.pi/agent/skills
+  claude                Install only the 11 ODF v2 skills into ~/.claude/skills
+  codex                 Install only the 11 ODF v2 skills into ~/.codex/skills
+  all                   Install into every detected harness
   project <dir>         Install an isolated pilot inside <dir> (.opencode + .agents/skills)
-                        without touching global configuration
 
 Options:
   --dir <path>          Override target directory
@@ -108,27 +148,6 @@ if [[ "$DIR_EXPLICIT" -eq 1 && -z "$TARGET_DIR" ]]; then
   exit 1
 fi
 
-case "$TARGET" in
-  opencode)
-    DEST="${TARGET_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode}"
-    ;;
-  agents)
-    DEST="${TARGET_DIR:-$HOME/.agents/skills}"
-    ;;
-  project)
-    if [[ -z "$TARGET_DIR" ]]; then
-      echo "Error: --target project requires a project directory" >&2
-      exit 1
-    fi
-    DEST="$TARGET_DIR"
-    ;;
-  *)
-    echo "Error: --target must be one of: opencode, agents, project" >&2
-    usage >&2
-    exit 1
-    ;;
-esac
-
 run() {
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] $*"
@@ -183,43 +202,66 @@ uninstall_opencode_bundle() {
   done
 }
 
-if [[ "$UNINSTALL" -eq 1 ]]; then
-  echo "Uninstalling ODF v2 from target '$TARGET' ($DEST)..."
-  case "$TARGET" in
-    opencode)
-      uninstall_opencode_bundle "$DEST"
-      ;;
-    agents)
-      for skill in "${SKILLS[@]}"; do
-        remove_path "$DEST/$skill"
-      done
-      ;;
+handle_one() {
+  local t="$1" dest=""
+  case "$t" in
+    opencode) dest="${TARGET_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode}" ;;
+    antigravity|agents) dest="${TARGET_DIR:-$HOME/.agents/skills}" ;;
+    pi) dest="${TARGET_DIR:-$HOME/.pi/agent/skills}" ;;
+    claude) dest="${TARGET_DIR:-$HOME/.claude/skills}" ;;
+    codex) dest="${TARGET_DIR:-$HOME/.codex/skills}" ;;
     project)
-      uninstall_opencode_bundle "$DEST/.opencode"
-      for skill in "${SKILLS[@]}"; do
-        remove_path "$DEST/.agents/skills/$skill"
-      done
+      if [[ -z "$TARGET_DIR" ]]; then
+        echo "Error: --target project requires a project directory" >&2
+        exit 1
+      fi
+      dest="$TARGET_DIR"
+      ;;
+    *)
+      echo "Error: unknown target: $t" >&2
+      usage >&2
+      exit 1
       ;;
   esac
-  echo "Uninstall complete."
-  exit 0
-fi
 
-echo "Installing ODF v2 for target '$TARGET' ($DEST)..."
-case "$TARGET" in
-  opencode)
-    install_opencode_bundle "$DEST"
-    ;;
-  agents)
-    for skill in "${SKILLS[@]}"; do
-      install_skill "$skill" "$DEST"
-    done
-    ;;
-  project)
-    install_opencode_bundle "$DEST/.opencode"
-    for skill in "${SKILLS[@]}"; do
-      install_skill "$skill" "$DEST/.agents/skills"
-    done
-    ;;
-esac
-echo "Install complete (${#SKILLS[@]} skills)."
+  if [[ "$UNINSTALL" -eq 1 ]]; then
+    echo "Uninstalling ODF v2 from target '$t' ($dest)..."
+    if [[ "$t" == "opencode" ]]; then
+      uninstall_opencode_bundle "$dest"
+    elif [[ "$t" == "project" ]]; then
+      uninstall_opencode_bundle "$dest/.opencode"
+      for skill in "${SKILLS[@]}"; do remove_path "$dest/.agents/skills/$skill"; done
+    else
+      for skill in "${SKILLS[@]}"; do remove_path "$dest/$skill"; done
+    fi
+    echo "Uninstall complete."
+  else
+    echo "Installing ODF v2 for target '$t' ($dest)..."
+    if [[ "$t" == "opencode" ]]; then
+      install_opencode_bundle "$dest"
+    elif [[ "$t" == "project" ]]; then
+      install_opencode_bundle "$dest/.opencode"
+      for skill in "${SKILLS[@]}"; do install_skill "$skill" "$dest/.agents/skills"; done
+    else
+      for skill in "${SKILLS[@]}"; do install_skill "$skill" "$dest"; done
+    fi
+    echo "Install complete (${#SKILLS[@]} skills)."
+  fi
+}
+
+if [[ "$TARGET" == "all" ]]; then
+  FOUND=()
+  [[ -d "${XDG_CONFIG_HOME:-$HOME/.config}/opencode" ]] && FOUND+=("opencode")
+  [[ -d "$HOME/.agents" ]] && FOUND+=("antigravity")
+  [[ -d "$HOME/.pi/agent" ]] && FOUND+=("pi")
+  [[ -d "$HOME/.claude" ]] && FOUND+=("claude")
+  [[ -d "$HOME/.codex" ]] && FOUND+=("codex")
+  if [[ ${#FOUND[@]} -eq 0 ]]; then
+    FOUND=("opencode" "antigravity")
+  fi
+  for t in "${FOUND[@]}"; do
+    handle_one "$t"
+  done
+else
+  handle_one "$TARGET"
+fi

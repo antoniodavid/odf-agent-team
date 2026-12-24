@@ -1,17 +1,32 @@
 {
   "name": "odf-agent-team",
-  "version": "2.0.0-alpha.1",
+  "version": "2.0.0",
   "description": "Lightweight, runtime-agnostic Odoo development workflow and skills pack (Odoo 16-20)",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/antoniodavid/odf-agent-team"
   },
+  "bin": {
+    "odf-agent-team": "./bin/install.mjs",
+    "odf-install": "./bin/install.mjs"
+  },
+  "files": [
+    "agents",
+    "bin",
+    "commands",
+    "install.sh",
+    "skills",
+    "LICENSE",
+    "README.md",
+    "VERSION"
+  ],
   "engines": {
     "node": ">=18.0.0"
   },
   "type": "module",
   "scripts": {
+    "install:odf": "node bin/install.mjs",
     "validate:skills": "node scripts/validate-skills.js",
     "test:evals": "node scripts/run-trigger-evals.js",
     "test": "npm run validate:skills && npm run test:evals"
