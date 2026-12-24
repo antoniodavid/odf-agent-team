@@ -524,10 +524,25 @@ ${engineerBody}`;
   writeTextFile(path.join(pluginDir, "rules", "AGENTS.md"), rulesContent, dryRun);
 
   // Global custom agents: ~/.gemini/config/agents/{agent_name}/agent.md
-  // Omit `tools` on odoo-engineer so it safely inherits Antigravity's full default toolset.
+  // Declare explicit Antigravity tool names so odoo-engineer gets shell/edit/subagent access.
   const agEngineer = `---
 name: odoo-engineer
 description: Primary Odoo engineer (Odoo 16-20) — checkout-first discovery, spec/mockup workflows, implementation, and verified tests
+tools:
+  - read_file
+  - write_file
+  - edit_file
+  - run_command
+  - manage_task
+  - update_steps
+  - ask_question
+  - invoke_subagent
+  - manage_subagents
+  - send_message
+  - search_web
+  - call_mcp_tool
+  - list_resources
+  - read_resource
 mainAgent: true
 subagent: true
 model: inherit

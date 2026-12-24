@@ -18,6 +18,8 @@ Independent, read-only code review protocol usable across any runtime (OpenCode,
 
 ## Required Review Packet
 
+**Direct invocation on primary agent:** when this skill is invoked directly on a primary agent that has shell/subagent tools (e.g., `/odoo-review HEAD~1` in Antigravity, Claude Code, Pi, or Codex), first build the review packet read-only (`git diff`, `odoo/release.py`, `__manifest__.py`, compact `odoo-inspect` outputs — never edit files or probe Postgres) and delegate the two-pass review to an isolated read-only subagent (`odoo-reviewer` or `research`), staying report-only by default (max 2 fix/re-review rounds if the user approves fixes). Return `BLOCKED` only when the isolated reviewer receives an incomplete packet or the runtime genuinely lacks access to the diff/checkout.
+
 Expect these inputs (return `BLOCKED` and name exactly what is missing rather than guessing):
 
 - Target Odoo version (`odoo/release.py` `version_info`), pinned `HEAD` + `<base-ref>` SHAs, and local checkout path (if available).
