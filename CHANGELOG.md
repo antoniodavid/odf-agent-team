@@ -1,21 +1,20 @@
 # Changelog — ODF Agent Team
 
-## Unreleased
+## Unreleased (2.0.0-alpha.1)
 
-### Fixed
-- Single-word skill triggers now match at a word boundary: `review` no longer selects the views skill via `view`, `transaction` no longer selects actions via `action`, and `latest` no longer selects testing via `test`.
-- The parallel branch prompt bound is 64 KB, leaving room for the canonical and domain skill bodies.
-- Linked the previously unreachable version references and replaced the OCA contributing wikilinks with real skill paths.
+### Added
+- **ODF v2 lightweight, runtime-agnostic workflow** for **Odoo 16–20**, keeping `v1.6.2` intact on `main` and tag `v1.6.2`.
+- **Portable `odoo-review` skill** (two-pass Standards vs Spec review protocol, report-only `/odoo-review` by default with a 2-round fix/re-review cap, explicit skill budget and hard core-read cap).
+- **`doodba` skill** grounded in `Tecnativa/doodba-copier-template` (`tasks.py`, `devel.yaml`/`test.yaml`, `addons.yaml`/`repos.yaml`, `devel` as the standard local dev/test DB, port-8069 HTTP/Hoot/tour handling, Odoo ≤ 19 vs ≥ 20 DB commands, and explicit consent gates for destructive tasks).
+- **2-layer eval suite** (`scripts/validate-skills.js` and `scripts/run-trigger-evals.js` with pure Node built-ins; 33 trigger queries + 7 Layer 2 behavioral scenarios with a 5-metric telemetry rubric).
+- **Multi-target installer** (`install.sh` supporting `--target opencode`, `--target agents`, and `--target project`, with `--dry-run`, `--uninstall`, and fail-closed flag validation).
 
 ### Changed
-- Consolidated 41 pattern, testing, and version skills into 5 domain skills: `odoo-modeling`, `odoo-views-owl`, `odoo-business-flows`, `odoo-testing`, and `odoo-versioning`. Each former skill is now `references/<topic>.md` with its examples, and the registry drops from 87 to 51 entries.
-- Skill descriptions now lead with `Use when` and describe user intent instead of `Entity. Trigger: ...`; all 87 were rewritten.
-- Delegations also inject the body of the highest-scoring non-canonical skill (capped at 8,000 characters), so domain standards are usable without flooding the prompt.
-- Added a trigger-eval dataset (`scripts/odf-skill-evals/trigger-queries.json`, 57 realistic prompts) and a test that requires the expected skill in the top 3.
-- Odoo version filters were normalized to 16-19, and the five skills that referenced the nonexistent `grep_app_searchGitHub` now use local `rg` commands.
-- Skills now use the Agent Skills layout: all 87 registered skills live at `skills/<name>/SKILL.md`, 73 flat files were migrated, 50 version variants moved to `references/versions/`, and 23 long skills were split into `SKILL.md` plus `references/examples.md`.
-- Absolute install and personal paths in skill references were replaced with relative links; the OCA index and dispatcher paths now point at the flat layout.
-- Delegations inject the canonical stage skill's full `SKILL.md` body (frontmatter stripped, capped at 20,000 characters) alongside compact rules for matched skills, and list bundled `references/`, `scripts/`, and `assets/` for on-demand reads. The parallel branch prompt bound is now 32 KB.
+- **Topology simplified to Model A (2 agents)**: `odoo-engineer` (primary, on-demand skill loading) and `odoo-reviewer` (independent, read-only).
+- **51 skills consolidated into 11 cohesive skills**: `doodba`, `oca-conventions`, `oca-migration`, `odoo-business-flows`, `odoo-discovery`, `odoo-modeling`, `odoo-review`, `odoo-security`, `odoo-testing`, `odoo-views-owl`, and `odoo-workflow`.
+- **23 commands reduced to 5 short commands**: `/odoo-spec`, `/odoo-mockup`, `/odoo-fix`, `/odoo-review`, and `/odoo-migrate`.
+- **Checkout-first discovery & OCA-first style precedence**: removed stale static compatibility tables in favor of inspecting `release.py`, `__manifest__.py`, target branch, and optional `odoo-inspect` CLI (`v0.6.0+` defaults); `oca-conventions` takes precedence over Odoo core style guidelines while target checkout wins on runtime/API behavior.
+- **Zero runtime plugin, zero custom CLI, zero npm dependencies.**
 
 ## 1.6.2 (2026-10-26)
 

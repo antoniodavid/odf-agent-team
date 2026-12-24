@@ -1,6 +1,6 @@
 # ODF v2 — Spec de Arquitectura y Workflow
 
-> **Estado**: Todos los slices (1–6) completados en la rama `v2` (`2.0.0-alpha.1`). La versión anterior (`v1.6.2`) permanece intacta en `main` y en el tag `v1.6.2`.
+> **Estado**: Todos los slices (1–8) completados en la rama `v2` (`2.0.0-alpha.1`). La versión anterior (`v1.6.2`) permanece intacta en `main` y en el tag `v1.6.2`.
 
 ## 1. Objetivo y filosofía
 
@@ -61,7 +61,7 @@ Las skills reemplazan a los antiguos subagentes especialistas por capa para evit
 - **Seguridad y aislamiento de BD**: ejecutar tests solo contra una base de datos de pruebas explícita y autorizada; sin BD disponible, reportar *inspección estática* y nunca sustituir pruebas por PASS de lint.
 - **Alcance OCA condicional y precedencia OCA-first**: cuando las convenciones OCA difieren de las guías de estilo de Odoo core (layout, naming, XML IDs, `position="replace"`, `hooks.py`, `default=lambda`, `%(var)s`, JS `patch()`), prevalece `oca-conventions`; la compatibilidad de runtime/APIs siempre sigue el checkout real. Las reglas de política IA, Weblate `.po`, gobernanza y PR de la OCA aplican únicamente cuando el repositorio o fork tiene destino OCA.
 
-## 6. Catálogo de skills (51 → 10)
+## 6. Catálogo de skills (51 → 11)
 
 | # | Skill v2 | Origen consolidado en v1 | Alcance |
 |---|---|---|---|
@@ -74,7 +74,8 @@ Las skills reemplazan a los antiguos subagentes especialistas por capa para evit
 | 7 | `odoo-business-flows` | `odoo-business-flows` | Router progresivo de dominios ERP centrado en gotchas no obvios |
 | 8 | `oca-conventions` | `oca-style` + `oca-contribution` + `references/module-scaffold.md` | Estilo Python/XML/naming/`hooks.py`/`default=lambda` (prioridad sobre Odoo core); gobernanza/Weblate/política IA/PR solo en OCA |
 | 9 | `oca-migration` | `oca-upgrade-analysis` + `oca-migration-assist` + `oca-migration-status` | Análisis, planificación y migración entre versiones |
-| 10 | `odoo-review` | Extraída de `agents/odoo-reviewer.md` (portable) | Revisión independiente en dos pases (*Rules + fuera del diff* y *Méritos*), presupuesto de lectura de core y veredictos Standards vs Spec |
+| 10 | `odoo-review` | Extraída de `agents/odoo-reviewer.md` (portable) | Revisión independiente en dos pases (*Rules + fuera del diff* y *Méritos*), presupuesto duro de skills/core-reads y veredictos Standards vs Spec |
+| 11 | `doodba` | Nueva (basada en `Tecnativa/doodba-copier-template`) | Flujo Doodba (`tasks.py`, `devel.yaml`/`test.yaml`, `addons.yaml`/`repos.yaml`, BD `devel` por defecto, conflicto puerto 8069, Odoo ≤ 19 vs ≥ 20 y gates destructivos) |
 
 ## 7. Comandos cortos opcionales (23 → 5)
 
@@ -109,3 +110,4 @@ Las skills reemplazan a los antiguos subagentes especialistas por capa para evit
 - [x] **Slice 5 — Skills OCA**: `oca-conventions` (con `references/module-scaffold.md`) y `oca-migration`.
 - [x] **Slice 6 — Evals (2 capas) + `install.sh` multi-target**: `scripts/validate-skills.js`, `scripts/run-trigger-evals.js`, `evals/`, `install.sh` y verificación completa.
 - [x] **Slice 7 — Endurecimiento post-auditoría (`odoo-inspect v0.6.0`, Odoo 20 oficial, docs OCA)**: skill portable `odoo-review` (10 skills), precedencia **OCA-first**, `/odoo-review` solo-diagnóstico con tope de 2 rondas y presupuesto de core-reads, *progressive disclosure* real en `odoo-engineer.md` (sin *eager loading*), comandos sincronizados con `odoo-inspect verify`, checks automáticos de deriva en `validate-skills.js` y rúbrica de telemetría en escenarios Layer 2.
+- [x] **Slice 8 — Presupuesto duro de `odoo-reviewer`, skill `doodba` (DB `devel`) e higiene de release v2**: tope explícito de skills (`odoo-review` + máx. 1 skill de dominio) y lecturas de core en `odoo-reviewer` con paquetes `odoo-inspect model/method` en `/odoo-review`, nueva skill `doodba` (convención `devel` para `invoke test`, sin sondeo `psql -l`), actualización de `CHANGELOG.md`, `README.md`, `docs/v2-spec.md` y `AGENTS.md` para 11 skills.
