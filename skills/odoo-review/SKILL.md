@@ -18,7 +18,7 @@ Independent, read-only code review protocol usable across any runtime (OpenCode,
 
 ## Required Review Packet
 
-**Direct invocation on primary agent:** when this skill is invoked directly on a primary agent that has shell/subagent tools (e.g., `/odoo-review HEAD~1` in Antigravity, Claude Code, Pi, or Codex), first build the review packet read-only (`git diff`, `odoo/release.py`, `__manifest__.py`, compact `odoo-inspect` outputs — never edit files or probe Postgres) and delegate the two-pass review to an isolated read-only subagent (`odoo-reviewer` or `research`), staying report-only by default (max 2 fix/re-review rounds if the user approves fixes). Return `BLOCKED` only when the isolated reviewer receives an incomplete packet or the runtime genuinely lacks access to the diff/checkout.
+**Direct invocation on primary agent:** when this skill is invoked directly on a primary agent that has shell/subagent tools (e.g., `/odoo-review HEAD~1` in Antigravity, Claude Code, Pi, or Codex), first build the review packet read-only (`git diff`, `odoo/release.py`, `__manifest__.py` — never edit files or probe Postgres). Check `command -v odoo-inspect` and, whenever present in `PATH`, run `odoo-inspect --format text verify <module>` for each touched module (plus `model <model> --module <mod> --summary`, `method <model.method>` for overridden core methods, `security <model> --only-local` if security files changed, and `routes --only-local` if controllers changed) before delegating the two-pass review to an isolated read-only subagent (`odoo-reviewer` or `research`), since `odoo-reviewer` has no shell tool. Stay report-only by default (max 2 fix/re-review rounds if the user approves fixes). Return `BLOCKED` only when the isolated reviewer receives an incomplete packet or the runtime genuinely lacks access to the diff/checkout.
 
 Expect these inputs (return `BLOCKED` and name exactly what is missing rather than guessing):
 
@@ -27,7 +27,7 @@ Expect these inputs (return `BLOCKED` and name exactly what is missing rather th
 - Originating spec, acceptance criteria, or task intent (plus `docs/mockups/<slice>.html` if visual).
 - Executed verification commands and outputs (or an explicit note explaining why tests did not run).
 - Whether the repository or fork targets OCA.
-- Optional: `odoo-inspect --format text verify <module>` (+ `model <model> --module <mod> --summary`, `method <model.method>` for overridden core methods, `security`, and `routes`) outputs when available.
+- When `odoo-inspect` is in `PATH` (required from the primary agent before delegating; note if unavailable): `odoo-inspect --format text verify <module>` (+ `model <model> --module <mod> --summary`, `method <model.method>` for overridden core methods, `security <model> --only-local`, and `routes --only-local` when relevant).
 
 ## Verification Budget
 
