@@ -11,7 +11,7 @@ metadata:
 
 Verify the target frontend stack directly in the checkout before writing XML or JS: check `addons/web/static/lib/owl/owl.js` for the bundled OWL version, `odoo/addons/base/rng/` for allowed view attributes, and neighboring views/components in the same module.
 
-When `odoo-inspect` is in `PATH`, inspect views, entrypoints, and OWL assets first with `views <model> --only-local`, `actions <model> --only-local`, `xml <mod.xmlid>`, and `owl --only-local [--symbol <name>]`. After editing XML views, run `odoo-inspect --format text verify-refs <mod>` and `verify-views <mod>` as fast static gates (never as a substitute for runtime tests).
+When `odoo-inspect` is in `PATH`, inspect views, entrypoints, and OWL assets first with `views <model> --only-local [--summary]`, `actions <model> --only-local`, `xml <mod.xmlid>`, and `owl [--summary | --section assets,components,registries,patches,templates] [--symbol <name>]` (local-by-default). After editing XML views, run `odoo-inspect --format text verify <mod>` (or `verify-refs` / `verify-views`) as fast static gates (never as a substitute for runtime tests).
 
 ## XML Views & XPath
 

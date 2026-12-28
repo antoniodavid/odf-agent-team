@@ -23,8 +23,9 @@ Every item below highlights a non-obvious shift across Odoo 16–20 and tells yo
   - Raw SQL moved to `from odoo.tools import SQL` (strongly enforced in 19–20; check signature in `odoo/tools/sql.py`).
   - Domain composition uses `fields.Domain` (`&`, `|`, `~`, `Domain.AND`/`OR`) in 19–20 instead of `osv.expression` or hand-built prefix lists.
   - Legacy `_sql_constraints` tuples are replaced by `models.Constraint` / `models.Index` (`odoo/orm/table_objects.py` in 19–20); Odoo 20 **ignores** `_sql_constraints` with a log warning.
+  - `ir.config_parameter` `get_param()` / `set_param()` were removed in Odoo 20 in favor of typed `get_bool` / `get_int` / `get_float` / `get_str` and `set_bool` / `set_int` / `set_float` / `set_str`.
   - Multi-company models increasingly enforce `_check_company_auto = True` with `check_company=True` on relational fields.
-- **Where to verify**: read `odoo/orm/table_objects.py` (or `odoo/models.py`), `odoo/tools/sql.py`, and nearby core models in the target checkout.
+- **Where to verify**: read `odoo/orm/table_objects.py` (or `odoo/models.py`), `odoo/tools/sql.py`, `odoo/addons/base/models/ir_config_parameter.py`, and nearby core models in the target checkout.
 
 ## Security & User Groups
 
