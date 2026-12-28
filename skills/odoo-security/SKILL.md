@@ -14,7 +14,7 @@ Inspect the target checkout's real security conventions before editing:
 - **Access CSV format**: check core addons (e.g., `addons/sale/security/`): Odoo 16–19 use `security/ir.model.access.csv`; **Odoo 20** uses `security/ir.access.csv` (`id,name,model_id,group_id/id,operation,domain`). Grouped rows are **permissions** (OR-ed); group-less rows are **restrictions** (AND-ed on every user). Flag `c`/`u`/`d` granted to `base.group_everyone`, `portal`, or `public` (and scrutinize `r`).
 - **User groups field**: verify `res.users` in `odoo/addons/base/models/res_users.py`: earlier series use `groups_id`; Odoo 19–20 use `group_ids` (explicitly assigned) and `all_group_ids` (explicit + implied).
 
-When `odoo-inspect` is in `PATH`, audit ACLs, record rules, field `groups=`, HTTP endpoints, and config keys with `odoo-inspect --format text security <model> --only-local`, `routes --only-local`, `config --only-local`, and `verify-refs <mod>` (validates XML `groups=`/`t-groups=`).
+When `odoo-inspect` is in `PATH`, audit ACLs, record rules, field `groups=`, HTTP endpoints, and config keys with `odoo-inspect --format text security <model> --only-local`, `routes [--summary]` (local-by-default; resolves path constants), `config [--summary]` (version-aware Odoo 16–20 `ir.config_parameter`), and `verify-refs <mod>` (validates XML `groups=`/`t-groups=` and `_update_xmlids`).
 
 ## Defense in Depth
 

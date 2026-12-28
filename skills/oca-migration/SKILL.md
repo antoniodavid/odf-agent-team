@@ -22,10 +22,10 @@ Follow the **Migración** flow from `odoo-workflow`: **Analizar → Planificar �
 
 ## 2. Inventory Breaking Changes
 
-Scan every layer before editing (when `odoo-inspect` is in `PATH`, run `odoo-inspect --format text check-compat <module> --target <series>` first to inventory breaking patterns and existing `migrations/` scripts deterministically):
+Scan every layer before editing (when `odoo-inspect` is in `PATH`, run `odoo-inspect --format text verify <module> --target <series>` or `check-compat <module> --target <series>` first to inventory breaking patterns, XML refs/views, and existing `migrations/` scripts deterministically):
 
 - **Manifest**: version prefix (`<to>.0.1.0.0`), dependencies, removed/renamed modules, license, assets bundles.
-- **ORM & SQL**: `odoo/orm/` layout (Odoo 20), `@api.model_create_multi`, `models.Constraint` / `models.Index` vs `_sql_constraints`, `SQL()` builder, `_check_company_auto` / `check_company=True`, renamed/removed core methods or fields.
+- **ORM & SQL**: `odoo/orm/` layout (Odoo 20), `@api.model_create_multi`, `models.Constraint` / `models.Index` vs `_sql_constraints`, `SQL()` builder, `ir.config_parameter` typed API in Odoo 20 (`get_param`/`set_param` → `get_bool`/`get_int`/`get_float`/`get_str` & `set_*`), `_check_company_auto` / `check_company=True`, renamed/removed core methods or fields.
 - **Views & XML**: `attrs=`/`states=` removal (17+), `<tree>` → `<list>` (18+), renamed core XML IDs (`inherit_id ref="..."`).
 - **Frontend / OWL & JS tests**: OWL 2 → OWL 3.0.0 in Odoo 20 (`useProps`, `signal`/`proxy`, no `useState`, `usePlugin(BusPlugin)`), QUnit → Hoot.
 - **Security & users**: `security/ir.model.access.csv` → `security/ir.access.csv` (Odoo 20), `res.users.groups_id` → `group_ids` / `all_group_ids`.

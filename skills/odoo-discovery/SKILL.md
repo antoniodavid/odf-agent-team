@@ -42,16 +42,16 @@ Also record:
 
 ## 3. Core `odoo-inspect` Commands
 
-When `odoo-inspect` is in `PATH` (`command -v odoo-inspect`), run it directly from the addon repository before broad `grep` loops (prefer `--format text`; default JSON is compact `json-compact`; `owl`/`routes`/`automations`/`config` default to local addons):
+When `odoo-inspect` is in `PATH` (`command -v odoo-inspect`), run it directly from the addon repository before broad `grep` loops. Prefer `--format text` (compact, emits a single `root:` header with relative local `path:line` — join with `root:` when opening files) or `--format llm` for compact JSON; start large inventories (`model`, `views`, `owl`, `routes`, `automations`, `config`) with `--summary` and drill down with `--section` (`owl`/`routes`/`automations`/`config` default to local addons):
 
 - `odoo-inspect --format text env` — version, edition, Doodba remaps, discrepancies.
 - `odoo-inspect --format text deps <module>` — topological `depends`, reverse dependents, `auto_install` bridges.
 - `odoo-inspect --format text model <model> --only-local [--summary | --section fields,methods,constraints,acls]`
-- `odoo-inspect --format text field <model.field> --only-local` — overrides, cross-model reactives, view usages.
-- `odoo-inspect --format text views <model> --only-local` — view trees by type (keeps required parent chains).
+- `odoo-inspect --format text field <model.field> --only-local` — overrides, cross-model reactives, subgraph view usages.
+- `odoo-inspect --format text views <model> --only-local [--summary]` — view trees by type (keeps required parent chains).
 - `odoo-inspect --format text verify <module> [--target <series>]` — refs + views (+ compat) gate (`exit 1` on errors).
 
-Read `references/odoo-inspect-cheatsheet.md` for all 18 subcommands, flags, and output formats. Trust returned canonical `path:line` entries and open only those lines. If `odoo-inspect` is absent, returns no matches, or does not cover the lookup (e.g., `context` keys, error strings, internal Python/JS helpers, `getattr`/`t-call`, CSS classes, or framework internals), fall back cleanly to `CodeGraph` (intra-repo calls) or a **targeted `grep` scoped to a specific file or subsystem directory** — never a blind sweep across the entire Odoo core tree.
+Read `references/odoo-inspect-cheatsheet.md` for all 18 subcommands, flags, and output formats. Trust returned `path:line` entries (relative to `root:` for local addons) and open only those lines. If `odoo-inspect` is absent, returns no matches, or does not cover the lookup (e.g., `context` keys, error strings, internal Python/JS helpers, `getattr`/`t-call`, CSS classes, or framework internals), fall back cleanly to `CodeGraph` (intra-repo calls) or a **targeted `grep` scoped to a specific file or subsystem directory** — never a blind sweep across the entire Odoo core tree.
 
 ## 4. Cross-Version Checkpoints
 
