@@ -42,6 +42,13 @@ Confirm a Doodba root before assuming tasks or paths:
 - **Non-destructive backups**:
   - `invoke snapshot` (copies `devel` to a timestamped DB + filestore) and `invoke dumpdb <dest.zip>`.
 
+## Runtime Pitfalls (Odoo CLI & `devel`)
+
+- **Always pass `-u <module>` with raw `--test-enable`**: running `odoo --test-enable --test-tags ...` without `-u <mod>` lets `load_marked_modules` trigger upgrades on unrelated `to upgrade` modules in `devel` and abort (`exit 255`). Prefer `invoke test -m <mod> [--mode update]` or include `-u <mod>`.
+- **`odoo shell` reads Python from `stdin`, never `-c`**: in Odoo CLI, `-c` means `--config`. Pipe scripts via `-T` and heredoc: `docker compose run --rm -T -e DB_FILTER='^devel$' odoo odoo shell -d devel --no-http <<'PY'`.
+- **Never run concurrent `docker compose run odoo` processes against the same DB**: execute shell scripts and test suites sequentially to prevent DB/port contention and silent `exit 1` failures.
+- **Clean up ad-hoc UAT records**: remove temporary records created in `devel` for manual UAT or screenshots, or explicitly report what remains.
+
 ## Destructive Commands — Separate Explicit Consent Required
 
 Even on `devel`, **never** run these without separate, explicit human approval naming the exact operation and DB:

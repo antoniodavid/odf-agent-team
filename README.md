@@ -74,7 +74,7 @@ Layer 2 behavioral scenarios (run on demand against a real Odoo checkout) live i
 
 ## Recommended Optional Accelerator (`odoo-inspect`)
 
-ODF v2 works with zero external tools, and automatically leverages [`odoo-inspect`](https://antoniodavid.github.io/odoo-inspect/) (`v0.7.0+`, Blood edition) when present in `PATH` to accelerate addon/model/view/security/route/config discovery with compact `--format text` / `--format llm` outputs, progressive `--summary`/`--section` inspection, and compact review packets (saving core-file reads and tokens).
+ODF v2 works with zero external tools, and automatically leverages [`odoo-inspect-blood`](https://github.com/antoniodavid/odoo-inspect-blood) (`v0.7.0+`, Blood edition) when present in `PATH` to accelerate addon/model/view/security/route/config discovery with compact `--format text` / `--format llm` outputs, progressive `--summary`/`--section` inspection, and compact review packets (saving core-file reads and tokens).
 
 ## Migrating from v1 to v2
 

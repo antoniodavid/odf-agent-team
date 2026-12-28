@@ -42,7 +42,8 @@ Review question: *what breaks if I delete this test?* If the answer is "nothing"
 ## Honest Verification
 
 - Without an authorized test DB or runnable Odoo instance, limit work to *static inspection* and state plainly that runtime tests did not run.
-- Never present lint, syntax checks, or XML validation as a substitute for behavioral tests.
+- When running raw `odoo --test-enable` against an existing dev DB (`devel`), always pass `-u <module>` and run test/shell containers **sequentially** (never two concurrent `odoo` containers on the same DB).
+- Run project linters (`ruff`/`flake8`) cleanly without masking failures (`|| true`) before review, while keeping lint, syntax checks, and XML validation strictly separate from behavioral test verdicts.
 - Report the exact command, counts (`failed`, `error`, `skipped`), and remaining verification gaps.
 
 ## Practical Pitfalls

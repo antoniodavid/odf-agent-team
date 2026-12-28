@@ -28,10 +28,11 @@ Pick the lightest flow that matches the task's real risk and ambiguity. Never fo
 
 ### Complex Features (`Entrevista → Diseño → TDD → Review`)
 
-1. Gather repository facts first via `odoo-discovery` (version, addons, existing standard behavior). Never ask the user for facts available in the checkout.
-2. Interview in concise rounds using the runtime's interactive **`question`** tool (putting the recommended option first) when available, falling back to numbered plain text otherwise, until ambiguities, invariants, security, multi-company rules, and edge cases are closed.
-3. Write a concise spec (`docs/<slice>-spec.md` or user-chosen path) broken into small verifiable slices.
-4. **Gate**: obtain explicit user confirmation of the spec before writing the first test or line of production code.
+1. Consume **all** originating evidence first — text, linked docs, and **every attached screenshot/image** — alongside `odoo-discovery` (`odoo-inspect`, checkout, and authorized DB). Never ask the user for facts available in the checkout or attachments.
+2. Before asking interview questions or drafting the spec, present a concise **Verified vs. Unverified matrix** separating items confirmed in checkout/DB from items absent or only reported.
+3. Interview in concise rounds using the runtime's interactive **`question`** tool (putting the recommended option first) when available, falling back to numbered plain text otherwise, until ambiguities, invariants, security, multi-company rules, and edge cases are closed.
+4. Write a concise spec (`docs/<slice>-spec.md` or user-chosen path) broken into small verifiable slices.
+5. **Gate**: obtain explicit user confirmation of the spec before writing the first test or line of production code.
 
 ### Visual Changes (`Comprender → Mockup cuando aporte valor → Implementar → Verificar`)
 
@@ -42,7 +43,7 @@ Pick the lightest flow that matches the task's real risk and ambiguity. Never fo
 
 ## Piece-by-Piece Execution & Restart Rule
 
-- Break approved work into small, independently verifiable slices (keep models, views, OWL, security, and tests together when tightly coupled).
+- Break approved work into small, independently verifiable slices (keep models, views, OWL, security, and tests together when tightly coupled) and load the matching domain skills (`odoo-modeling`, `oca-conventions`, `odoo-security`, `odoo-views-owl`) before editing production code.
 - Treat `odoo/release.py` (`version_info`) as the authoritative target Odoo version over branch names when they disagree.
 - Cycle **RED → minimal change → GREEN**: watch the focused test fail for the expected reason (for bugfixes, reverting the fix must deterministically break the test — de-flaking isn't a repro), implement only what makes it pass, re-run **the exact same test**, then refactor cleanly.
 - **Restart on divergence**: if a slice drifts from the approved spec or mockup and accumulates workarounds, discard that attempt and rebuild cleanly with what you learned instead of stacking patches.
@@ -51,10 +52,11 @@ Pick the lightest flow that matches the task's real risk and ambiguity. Never fo
 
 Before closing non-trivial changes:
 
-1. Assemble the review packet: checkout-verified Odoo version + path, `git diff` or changed files, originating spec/mockup, exact test commands and outputs (or why tests did not run), and whether the target is OCA.
-2. Invoke `odoo-reviewer` in a fresh read-only context.
-3. Address findings across both axes (**Standards** and **Spec**), re-run affected tests, and re-review if changes are substantive.
-4. Never push, open PRs, or post external comments without explicit human approval.
+1. Run project linters (`ruff`/`flake8`) and `odoo-inspect --format text verify <module> [--target <series>]` as real gates (never swallow failures with `|| true`), and verify `git status` has no stray untracked tooling files or leftover UAT records.
+2. Assemble the review packet: checkout-verified Odoo version + path, `git diff` or changed files, originating spec/mockup, exact test/lint commands and outputs (or why tests did not run), whether the target is OCA, and `odoo-inspect` outputs (`verify`, `deps`, `model --summary`, `method`, `field`, `security`, `routes`; pass `--root <repo>` for sibling addon repos).
+3. Invoke `odoo-reviewer` in a fresh read-only context.
+4. Address findings across both axes (**Standards** and **Spec**), re-run affected tests and lint, and re-review if changes are substantive.
+5. Never push, open PRs, or post external comments without explicit human approval.
 
 ## Database Safety & Honest Verification
 
