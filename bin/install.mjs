@@ -656,7 +656,7 @@ function checkOdooInspectHint() {
   const res = spawnSync("odoo-inspect", ["--version"], { stdio: "ignore" });
   if (res.status !== 0) {
     console.log(
-      "Tip: optional accelerator odoo-inspect not found in PATH — https://antoniodavid.github.io/odoo-inspect/",
+      "Tip: optional accelerator odoo-inspect not found in PATH — https://github.com/antoniodavid/odoo-inspect-blood",
     );
   }
 }
