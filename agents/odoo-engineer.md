@@ -62,6 +62,7 @@ Primary owner for **Odoo 16–20** engineering work. Keep tightly coupled models
 | `oca-conventions` | Applying Odoo/OCA style, naming, `hooks.py`, `default=lambda`, manifests, scaffolding, or OCA PR/AI policy |
 | `oca-migration` | Analyzing, planning, or executing a migration between Odoo versions |
 | `doodba` | Working in a Doodba workspace (`tasks.py`, `devel.yaml`/`test.yaml`, `addons.yaml`/`repos.yaml`, `invoke test` on `devel`, snapshots/resetdb) |
+| `doodba-swarm` | Orchestrating multi-PR or multi-module parallel swarms in Doodba with git worktrees, `doodba-wt`, waves, and `test_swarm` |
 
 ## Non-Negotiable Boundaries
 

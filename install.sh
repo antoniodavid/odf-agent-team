@@ -27,6 +27,7 @@ COMMANDS=(
 
 SKILLS=(
   "doodba"
+  "doodba-swarm"
   "oca-conventions"
   "oca-migration"
   "odoo-business-flows"
@@ -72,6 +73,8 @@ fi
 # Pure-bash fallback (when Node is unavailable)
 TARGET=""
 TARGET_DIR=""
+BIN_DIR=""
+WITH_DOODBA_WT=0
 DIR_EXPLICIT=0
 DRY_RUN=0
 UNINSTALL=0
@@ -83,16 +86,18 @@ Usage: ./install.sh --target <opencode|antigravity|pi|claude|codex|agents|all|pr
 Targets:
   opencode              Install agents, commands, and skills into OpenCode config
                         (default: ${XDG_CONFIG_HOME:-$HOME/.config}/opencode)
-  antigravity           Install plugin rules + 11 ODF v2 skills (~/.agents/skills)
-  agents                Install only the 11 ODF v2 skills into ~/.agents/skills
-  pi                    Install 2 Pi-native agents + 11 ODF v2 skills into ~/.pi/agent
-  claude                Install only the 11 ODF v2 skills into ~/.claude/skills
-  codex                 Install only the 11 ODF v2 skills into ~/.codex/skills
+  antigravity           Install plugin rules + 12 ODF v2 skills (~/.agents/skills)
+  agents                Install only the 12 ODF v2 skills into ~/.agents/skills
+  pi                    Install 2 Pi-native agents + 12 ODF v2 skills into ~/.pi/agent
+  claude                Install only the 12 ODF v2 skills into ~/.claude/skills
+  codex                 Install only the 12 ODF v2 skills into ~/.codex/skills
   all                   Install into every detected harness
   project <dir>         Install an isolated pilot inside <dir> (.opencode + .agents/skills)
 
 Options:
   --dir <path>          Override target directory
+  --with-doodba-wt      Opt-in: install/uninstall optional doodba-wt CLI (Python 3 stdlib)
+  --bin-dir <path>      Destination bin dir for --with-doodba-wt (default: ~/.local/bin)
   --dry-run             Print planned actions without writing or deleting files
   --uninstall           Remove only ODF v2 managed files (preserves unrelated user files)
   -h, --help            Show this help message
@@ -116,6 +121,18 @@ while [[ $# -gt 0 ]]; do
       fi
       TARGET_DIR="$2"
       DIR_EXPLICIT=1
+      shift 2
+      ;;
+    --with-doodba-wt)
+      WITH_DOODBA_WT=1
+      shift
+      ;;
+    --bin-dir)
+      if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
+        echo "Error: --bin-dir requires a non-empty path" >&2
+        exit 1
+      fi
+      BIN_DIR="$2"
       shift 2
       ;;
     --dry-run)
@@ -269,4 +286,14 @@ if [[ "$TARGET" == "all" ]]; then
   done
 else
   handle_one "$TARGET"
+fi
+
+if [[ "$WITH_DOODBA_WT" -eq 1 ]]; then
+  DEST_BIN="${BIN_DIR:-${XDG_BIN_HOME:-$HOME/.local/bin}}"
+  if [[ "$UNINSTALL" -eq 1 ]]; then
+    remove_path "$DEST_BIN/doodba-wt"
+  else
+    install_file "$SCRIPT_DIR/extras/doodba-wt" "$DEST_BIN/doodba-wt"
+    run chmod +x "$DEST_BIN/doodba-wt"
+  fi
 fi

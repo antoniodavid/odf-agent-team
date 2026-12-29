@@ -15,6 +15,7 @@
     "agents",
     "bin",
     "commands",
+    "extras",
     "install.sh",
     "skills",
     "LICENSE",

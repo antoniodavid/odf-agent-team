@@ -1,0 +1,1422 @@
+#!/usr/bin/env python3
+"""doodba-wt: Harness-agnostic Doodba git-worktree + serialized test_swarm helper.
+
+Pure Python 3 stdlib (zero third-party dependencies).
+Designed for multi-agent Odoo/OCA workflows across Antigravity, OpenCode, and Pi.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import fcntl
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+MANAGED_BEGIN = "# BEGIN doodba-wt managed"
+MANAGED_END = "# END doodba-wt managed"
+DEFAULT_TEST_DB = "test_swarm"
+
+
+def die(msg: str, code: int = 1) -> None:
+    print(f"error: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def run(
+    cmd: list[str],
+    *,
+    cwd: Path | None = None,
+    capture: bool = False,
+    check: bool = True,
+    env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    merged_env = os.environ.copy()
+    if env:
+        merged_env.update(env)
+    return subprocess.run(
+        cmd,
+        cwd=str(cwd) if cwd else None,
+        text=True,
+        capture_output=capture,
+        check=check,
+        env=merged_env,
+    )
+
+
+def find_doodba_root(explicit: str | None) -> Path:
+    if explicit:
+        root = Path(explicit).expanduser().resolve()
+        if not (root / "odoo" / "custom" / "src" / "addons.yaml").is_file():
+            die(f"Not a Doodba root (missing odoo/custom/src/addons.yaml): {root}")
+        return root
+    cur = Path.cwd().resolve()
+    for candidate in (cur, *cur.parents):
+        if (candidate / "tasks.py").is_file() and (
+            candidate / "odoo" / "custom" / "src" / "addons.yaml"
+        ).is_file():
+            return candidate
+    die("Could not locate Doodba root from cwd; pass --root <path>.")
+    raise AssertionError("unreachable")
+
+
+def detect_odoo_version(root: Path) -> float:
+    common = root / "common.yaml"
+    if common.is_file():
+        m = re.search(r'ODOO_VERSION\s*:\s*["\']?(\d+(?:\.\d+)?)', common.read_text())
+        if m:
+            return float(m.group(1))
+    return 17.0
+
+
+def docker_compose_cmd() -> list[str]:
+    docker = shutil.which("docker")
+    if docker:
+        res = subprocess.run(
+            [docker, "compose", "version"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if res.returncode == 0:
+            return [docker, "compose"]
+    dc = shutil.which("docker-compose")
+    if dc:
+        return [dc]
+    die("Neither 'docker compose' nor 'docker-compose' found in PATH.")
+    raise AssertionError("unreachable")
+
+
+def state_dir(root: Path) -> Path:
+    d = root / ".doodba-wt"
+    d.mkdir(parents=True, exist_ok=True)
+    # Exclude .doodba-wt from Doodba root git status locally if .git exists
+    exclude = root / ".git" / "info" / "exclude"
+    if exclude.parent.is_dir():
+        existing = exclude.read_text() if exclude.is_file() else ""
+        if ".doodba-wt/" not in existing.splitlines():
+            with exclude.open("a") as fh:
+                if existing and not existing.endswith("\n"):
+                    fh.write("\n")
+                fh.write(".doodba-wt/\n")
+    return d
+
+
+def load_state(root: Path) -> dict[str, Any]:
+    sf = state_dir(root) / "state.json"
+    if not sf.is_file():
+        return {"worktrees": {}, "base_links": {}}
+    data = json.loads(sf.read_text())
+    data.setdefault("worktrees", {})
+    data.setdefault("base_links", {})
+    return data
+
+
+def save_state(root: Path, data: dict[str, Any]) -> None:
+    sf = state_dir(root) / "state.json"
+    tmp = sf.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    tmp.replace(sf)
+
+
+def validate_test_db(dbname: str) -> None:
+    if not re.fullmatch(r"test_[a-z0-9_]+", dbname):
+        die(
+            f"Refusing DB '{dbname}': doodba-wt only operates on dedicated test DBs "
+            f"matching '^test_[a-z0-9_]+$' (never 'devel' or 'prod')."
+        )
+
+
+def build_managed_addons_block(data: dict[str, Any]) -> tuple[dict[str, list[str]], str]:
+    by_dir: dict[str, list[str]] = {}
+    for mod, info in sorted(data["base_links"].items()):
+        by_dir.setdefault(info["repo_dir"], []).append(mod)
+    for mod, info in sorted(data["worktrees"].items()):
+        by_dir.setdefault(info["wt_dir"], []).append(mod)
+
+    managed_lines: list[str] = []
+    if by_dir:
+        managed_lines.append(MANAGED_BEGIN)
+        for repo_dir, mods in sorted(by_dir.items()):
+            managed_lines.append(f"{repo_dir}:")
+            for mod in sorted(set(mods)):
+                managed_lines.append(f"  - {mod}")
+        managed_lines.append(MANAGED_END)
+    return by_dir, "\n".join(managed_lines)
+
+
+def check_addons_yaml_drift(root: Path, data: dict[str, Any]) -> bool:
+    addons_yaml = root / "odoo" / "custom" / "src" / "addons.yaml"
+    _, expected_block = build_managed_addons_block(data)
+    text = addons_yaml.read_text() if addons_yaml.is_file() else ""
+    m = re.search(
+        rf"{re.escape(MANAGED_BEGIN)}.*?{re.escape(MANAGED_END)}",
+        text,
+        re.DOTALL,
+    )
+    actual_block = m.group(0) if m else ""
+    return actual_block != expected_block
+
+
+def sync_addons_and_symlinks(root: Path, data: dict[str, Any]) -> None:
+    src = root / "odoo" / "custom" / "src"
+    addons_yaml = src / "addons.yaml"
+    auto_addons = root / "odoo" / "auto" / "addons"
+    auto_addons.mkdir(parents=True, exist_ok=True)
+
+    by_dir, managed_block = build_managed_addons_block(data)
+
+    original = addons_yaml.read_text()
+    pattern = re.compile(
+        rf"\n?{re.escape(MANAGED_BEGIN)}.*?{re.escape(MANAGED_END)}\n?",
+        re.DOTALL,
+    )
+    cleaned = pattern.sub("\n", original).rstrip("\n")
+    if managed_block:
+        new_text = cleaned + "\n\n" + managed_block + "\n"
+    else:
+        new_text = cleaned + "\n"
+    addons_yaml.write_text(new_text)
+
+    # Update symlinks in odoo/auto/addons/<mod>
+    for repo_dir, mods in by_dir.items():
+        for mod in mods:
+            target_abs = src / repo_dir / mod
+            if not (target_abs / "__manifest__.py").is_file():
+                print(
+                    f"warning: {target_abs}/__manifest__.py not found yet; skipping symlink for {mod}",
+                    file=sys.stderr,
+                )
+                continue
+            link_path = auto_addons / mod
+            rel_target = Path("..") / ".." / "custom" / "src" / repo_dir / mod
+            if link_path.is_symlink() or link_path.exists():
+                if link_path.is_symlink():
+                    link_path.unlink()
+                else:
+                    die(f"Cannot replace non-symlink path: {link_path}")
+            link_path.symlink_to(rel_target)
+
+
+def remove_symlink_if_pointing_to(root: Path, mod: str, repo_dir: str) -> None:
+    link_path = root / "odoo" / "auto" / "addons" / mod
+    expected = str(Path("..") / ".." / "custom" / "src" / repo_dir / mod)
+    if link_path.is_symlink() and os.readlink(link_path) == expected:
+        link_path.unlink()
+
+
+def parse_manifest_depends(manifest_path: Path) -> list[str]:
+    if not manifest_path.is_file():
+        return []
+    data = ast.literal_eval(manifest_path.read_text())
+    deps = data.get("depends", [])
+    return [str(d) for d in deps]
+
+
+def remote_push_url(repo_path: Path, remote: str) -> str:
+    res = run(
+        ["git", "-C", str(repo_path), "remote", "get-url", "--push", remote],
+        capture=True,
+        check=False,
+    )
+    return res.stdout.strip() if res.returncode == 0 else ""
+
+
+def remote_slug(url: str) -> str:
+    if not url:
+        return "-"
+    m = re.search(r"[:/]([^/:]+/[^/:]+?)(?:\.git)?$", url.strip())
+    return m.group(1) if m else url.strip()
+
+
+def is_upstream_oca_url(url: str) -> bool:
+    return bool(re.search(r"github\.com[:/]OCA/", url, re.IGNORECASE))
+
+
+def validate_fork_remote(repo_path: Path, fork_remote: str, allow_upstream: bool) -> str:
+    push_url = remote_push_url(repo_path, fork_remote)
+    if not push_url:
+        die(f"Fork remote '{fork_remote}' not configured in {repo_path}.")
+    if push_url == "no_push" or (is_upstream_oca_url(push_url) and not allow_upstream):
+        die(
+            f"Refusing to create worktree from upstream OCA repo ({fork_remote} -> {push_url}). "
+            "Always create worktrees from your fork repo (e.g. <your-fork>/*) "
+            "or pass --allow-upstream explicitly."
+        )
+    # Warn if an upstream read-only remote still allows accidental push to OCA
+    for up in ("oca", "upstream"):
+        if up == fork_remote:
+            continue
+        up_url = remote_push_url(repo_path, up)
+        if up_url and up_url != "no_push" and is_upstream_oca_url(up_url):
+            print(
+                f"warning: remote '{up}' in {repo_path.name} allows push to {up_url}. "
+                f"Lock it read-only with: git -C {repo_path} remote set-url --push {up} no_push",
+                file=sys.stderr,
+            )
+    return push_url
+
+
+def find_mid_rebase_worktrees(root: Path) -> list[str]:
+    src = root / "odoo" / "custom" / "src"
+    data = load_state(root)
+    busy: list[str] = []
+    for mod, info in sorted(data["worktrees"].items()):
+        wt_path = src / info["wt_dir"]
+        if not wt_path.exists():
+            continue
+        res = run(
+            ["git", "-C", str(wt_path), "rev-parse", "--git-dir"],
+            capture=True,
+            check=False,
+        )
+        if res.returncode != 0:
+            continue
+        git_dir = Path(res.stdout.strip())
+        if not git_dir.is_absolute():
+            git_dir = (wt_path / git_dir).resolve()
+        if any(
+            (git_dir / marker).exists()
+            for marker in ("rebase-merge", "rebase-apply", "MERGE_HEAD")
+        ):
+            busy.append(f"{mod} ({info['wt_dir']})")
+    return busy
+
+
+def wait_for_sibling_rebases(root: Path, timeout_s: int = 60) -> None:
+    deadline = time.monotonic() + timeout_s
+    warned = False
+    while True:
+        busy = find_mid_rebase_worktrees(root)
+        if not busy:
+            return
+        if time.monotonic() >= deadline:
+            die(
+                "Timed out waiting for sibling worktree git rebase/merge to finish: "
+                + ", ".join(busy)
+            )
+        if not warned:
+            print(
+                "[doodba-wt] Waiting for sibling worktree rebase/merge to finish: "
+                + ", ".join(busy),
+                flush=True,
+            )
+            warned = True
+        time.sleep(2)
+
+
+def cmd_link_base(args: argparse.Namespace) -> None:
+    root = find_doodba_root(args.root)
+    src = root / "odoo" / "custom" / "src"
+    target = src / args.repo_dir / args.module
+    if not (target / "__manifest__.py").is_file():
+        die(f"Base module manifest not found: {target / '__manifest__.py'}")
+    data = load_state(root)
+    data["base_links"][args.module] = {"repo_dir": args.repo_dir}
+    save_state(root, data)
+    sync_addons_and_symlinks(root, data)
+    print(f"linked base module {args.module} -> {args.repo_dir}/{args.module}")
+
+
+def find_branch_checkout(repo_path: Path, branch: str) -> Path | None:
+    res = run(
+        ["git", "-C", str(repo_path), "worktree", "list", "--porcelain"],
+        capture=True,
+        check=False,
+    )
+    if res.returncode != 0:
+        return None
+    target_ref = f"refs/heads/{branch}"
+    cur_wt: Path | None = None
+    for line in res.stdout.splitlines():
+        if line.startswith("worktree "):
+            cur_wt = Path(line[len("worktree ") :].strip()).resolve()
+        elif line.startswith("branch ") and line[len("branch ") :].strip() == target_ref:
+            return cur_wt
+        elif not line.strip():
+            cur_wt = None
+    return None
+
+
+def cmd_add(args: argparse.Namespace) -> None:
+    root = find_doodba_root(args.root)
+    src = root / "odoo" / "custom" / "src"
+    repo_path = src / args.repo
+    if not (repo_path / ".git").exists():
+        die(f"Git repo not found: {repo_path}")
+
+    fork_remote = args.fork_remote
+    validate_fork_remote(repo_path, fork_remote, args.allow_upstream)
+
+    wt_dir = args.name or f"{args.repo}-wt-{args.module}"
+    wt_path = src / wt_dir
+
+    if wt_path.exists():
+        # Verify it is already a worktree on the requested branch
+        br = run(
+            ["git", "-C", str(wt_path), "rev-parse", "--abbrev-ref", "HEAD"],
+            capture=True,
+            check=False,
+        )
+        if br.returncode != 0:
+            die(f"Path already exists and is not a git worktree: {wt_path}")
+        current_branch = br.stdout.strip()
+        if current_branch != args.branch:
+            die(
+                f"Existing worktree {wt_path} is on branch '{current_branch}', "
+                f"expected '{args.branch}'."
+            )
+        print(f"reusing existing worktree {wt_path} [{current_branch}]")
+    else:
+        checked_out = find_branch_checkout(repo_path, args.branch)
+        if checked_out is not None:
+            if checked_out == repo_path.resolve():
+                die(
+                    f"Branch '{args.branch}' is currently checked out in the main repo ({repo_path}). "
+                    f"Switch the main repo to its base branch first "
+                    f"(e.g. 'git -C {repo_path} checkout 17.0') and retry."
+                )
+            if checked_out.parent == src.resolve():
+                die(
+                    f"Branch '{args.branch}' is already checked out in sibling worktree {checked_out}. "
+                    f"Reuse it by passing: --name {checked_out.name}"
+                )
+            die(f"Branch '{args.branch}' is already checked out at {checked_out}.")
+
+        # Check if branch exists locally, else check <fork_remote>/<branch> or --ref
+        local_ref = run(
+            ["git", "-C", str(repo_path), "show-ref", "--verify", f"refs/heads/{args.branch}"],
+            capture=True,
+            check=False,
+        )
+        if local_ref.returncode == 0:
+            run(["git", "-C", str(repo_path), "worktree", "add", str(wt_path), args.branch])
+        else:
+            start_point = args.ref or f"{fork_remote}/{args.branch}"
+            run(
+                [
+                    "git",
+                    "-C",
+                    str(repo_path),
+                    "worktree",
+                    "add",
+                    "-b",
+                    args.branch,
+                    str(wt_path),
+                    start_point,
+                ]
+            )
+        print(f"created worktree {wt_path} [{args.branch}]")
+
+    data = load_state(root)
+    data["worktrees"][args.module] = {
+        "repo": args.repo,
+        "wt_dir": wt_dir,
+        "branch": args.branch,
+        "fork_remote": fork_remote,
+        "pr": args.pr,
+        "gh_repo": args.gh_repo,
+    }
+    save_state(root, data)
+    sync_addons_and_symlinks(root, data)
+    print(f"synced addons.yaml + odoo/auto/addons/{args.module}")
+
+
+def cmd_sync(args: argparse.Namespace) -> None:
+    root = find_doodba_root(args.root)
+    data = load_state(root)
+    sync_addons_and_symlinks(root, data)
+    print("addons.yaml and managed symlinks synced.")
+
+
+def cmd_pr_brief(args: argparse.Namespace) -> None:
+    root = find_doodba_root(args.root)
+    if not shutil.which("gh"):
+        die("'gh' CLI is required for pr-brief.")
+
+    pr_json = json.loads(
+        run(
+            [
+                "gh",
+                "pr",
+                "view",
+                str(args.pr),
+                "-R",
+                args.gh_repo,
+                "--json",
+                "number,title,url,baseRefName,headRefName,body,reviews,comments,commits",
+            ],
+            capture=True,
+        ).stdout
+    )
+    inline = json.loads(
+        run(
+            ["gh", "api", f"repos/{args.gh_repo}/pulls/{args.pr}/comments"],
+            capture=True,
+        ).stdout
+    )
+
+    out_path = (
+        Path(args.out).expanduser().resolve()
+        if args.out
+        else state_dir(root) / "briefs" / f"pr-{args.pr}.md"
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    lines: list[str] = [
+        f"# PR #{pr_json['number']}: {pr_json['title']}",
+        "",
+        f"- **Repo:** `{args.gh_repo}`",
+        f"- **URL:** {pr_json['url']}",
+        f"- **Base <- Head:** `{pr_json['baseRefName']}` <- `{pr_json['headRefName']}`",
+        "",
+        "## Current PR Description",
+        "",
+        pr_json.get("body") or "_(empty)_",
+        "",
+        "## Reviews",
+        "",
+    ]
+
+    reviews = [r for r in pr_json.get("reviews", []) if (r.get("body") or "").strip()]
+    if not reviews:
+        lines.append("_(no review bodies)_")
+    else:
+        for r in reviews:
+            author = (r.get("author") or {}).get("login", "unknown")
+            state = r.get("state", "")
+            submitted = r.get("submittedAt", "")
+            lines.append(f"### Review by @{author} (`{state}` — {submitted})")
+            lines.append("")
+            lines.append(r["body"].strip())
+            lines.append("")
+
+    lines.extend(["## Inline Review Comments", ""])
+    if not inline:
+        lines.append("_(no inline comments)_")
+    else:
+        for c in inline:
+            author = (c.get("user") or {}).get("login", "unknown")
+            path = c.get("path", "?")
+            line = c.get("line") or c.get("original_line") or "?"
+            lines.append(f"### `{path}:{line}` — @{author} (comment id `{c.get('id')}`)")
+            lines.append("")
+            lines.append((c.get("body") or "").strip())
+            lines.append("")
+
+    comments = pr_json.get("comments", [])
+    if comments:
+        lines.extend(["## General Issue Comments", ""])
+        for c in comments:
+            author = (c.get("author") or {}).get("login", "unknown")
+            lines.append(f"- **@{author}** ({c.get('createdAt', '')}): {(c.get('body') or '').strip()}")
+        lines.append("")
+
+    commits = pr_json.get("commits", [])
+    lines.extend(["## Current Commits", ""])
+    for cm in commits:
+        oid = (cm.get("oid") or "")[:8]
+        headline = cm.get("messageHeadline", "")
+        lines.append(f"- `{oid}` {headline}")
+    lines.append("")
+
+    out_path.write_text("\n".join(lines))
+    print(str(out_path))
+
+
+def cmd_waves(args: argparse.Namespace) -> None:
+    root = find_doodba_root(args.root)
+    src = root / "odoo" / "custom" / "src"
+    auto_addons = root / "odoo" / "auto" / "addons"
+    data = load_state(root)
+    worktrees = data["worktrees"]
+    if not worktrees:
+        print("No managed worktrees registered.")
+        return
+
+    active_mods = set(worktrees.keys())
+    deps_map: dict[str, set[str]] = {}
+    missing_external: dict[str, list[str]] = {}
+
+    for mod, info in sorted(worktrees.items()):
+        manifest = src / info["wt_dir"] / mod / "__manifest__.py"
+        all_deps = parse_manifest_depends(manifest)
+        deps_map[mod] = set(all_deps) & active_mods
+        missing = [
+            d
+            for d in all_deps
+            if d not in active_mods and not (auto_addons / d).exists()
+        ]
+        if missing:
+            missing_external[mod] = missing
+
+    remaining = set(active_mods)
+    placed: set[str] = set()
+    wave_num = 1
+    while remaining:
+        ready = sorted(m for m in remaining if deps_map[m].issubset(placed))
+        if not ready:
+            die(f"Cyclic dependency detected among: {sorted(remaining)}")
+        print(f"Wave {wave_num}:")
+        for m in ready:
+            info = worktrees[m]
+            pr_str = f"PR #{info['pr']}" if info.get("pr") else "-"
+            intra = sorted(deps_map[m])
+            dep_str = f" (after {', '.join(intra)})" if intra else ""
+            print(f"  - {m} [{pr_str}] wt={info['wt_dir']}{dep_str}")
+        placed.update(ready)
+        remaining.difference_update(ready)
+        wave_num += 1
+
+    if missing_external:
+        print("\nWarnings (dependencies missing from odoo/auto/addons):")
+        for mod, miss in sorted(missing_external.items()):
+            print(f"  - {mod}: {', '.join(miss)}")
+
+
+def ensure_db_running(root: Path, dc: list[str]) -> None:
+    run([*dc, "up", "-d", "db"], cwd=root)
+    for _ in range(30):
+        res = run(
+            [*dc, "exec", "-T", "db", "pg_isready", "-U", "odoo"],
+            cwd=root,
+            capture=True,
+            check=False,
+        )
+        if res.returncode == 0:
+            return
+        time.sleep(1)
+    die("Postgres 'db' container did not become ready in time.")
+
+
+def db_exists(root: Path, dc: list[str], dbname: str) -> bool:
+    res = run(
+        [
+            *dc,
+            "exec",
+            "-T",
+            "db",
+            "psql",
+            "-U",
+            "odoo",
+            "-d",
+            "postgres",
+            "-tAc",
+            f"SELECT 1 FROM pg_database WHERE datname='{dbname}'",
+        ],
+        cwd=root,
+        capture=True,
+        check=False,
+    )
+    return res.returncode == 0 and res.stdout.strip() == "1"
+
+
+def module_installed(root: Path, dc: list[str], dbname: str, module: str) -> bool:
+    res = run(
+        [
+            *dc,
+            "exec",
+            "-T",
+            "db",
+            "psql",
+            "-U",
+            "odoo",
+            "-d",
+            dbname,
+            "-tAc",
+            f"SELECT state FROM ir_module_module WHERE name='{module}'",
+        ],
+        cwd=root,
+        capture=True,
+        check=False,
+    )
+    return res.returncode == 0 and res.stdout.strip() == "installed"
+
+
+def drop_test_db(root: Path, dc: list[str], dbname: str, odoo_version: float) -> None:
+    validate_test_db(dbname)
+    uid_env = {"UID": str(os.getuid()), "GID": str(os.getgid())}
+    if odoo_version >= 20:
+        run(
+            [
+                *dc,
+                "run",
+                "--rm",
+                "-T",
+                "-e",
+                "INITIAL_LANG=",
+                "odoo",
+                "odoo",
+                "db",
+                "drop",
+                dbname,
+            ],
+            cwd=root,
+            env=uid_env,
+            check=False,
+        )
+    else:
+        run(
+            [*dc, "run", "--rm", "-T", "odoo", "click-odoo-dropdb", dbname],
+            cwd=root,
+            env=uid_env,
+            check=False,
+        )
+
+
+def init_test_db(root: Path, dc: list[str], dbname: str, odoo_version: float) -> None:
+    validate_test_db(dbname)
+    uid_env = {"UID": str(os.getuid()), "GID": str(os.getgid())}
+    if odoo_version >= 20:
+        run(
+            [
+                *dc,
+                "run",
+                "--rm",
+                "-T",
+                "-e",
+                f"PGDATABASE={dbname}",
+                "odoo",
+                "odoo",
+                "--stop-after-init",
+                "-i",
+                "base",
+            ],
+            cwd=root,
+            env=uid_env,
+        )
+    else:
+        run(
+            [
+                *dc,
+                "run",
+                "--rm",
+                "-T",
+                "odoo",
+                "click-odoo-initdb",
+                "-n",
+                dbname,
+                "-m",
+                "base",
+            ],
+            cwd=root,
+            env=uid_env,
+        )
+
+
+def cmd_test(args: argparse.Namespace) -> None:
+    root = find_doodba_root(args.root)
+    dbname = args.db
+    validate_test_db(dbname)
+
+    module = args.module
+    auto_link = root / "odoo" / "auto" / "addons" / module
+    if not auto_link.exists():
+        die(
+            f"Module '{module}' is not linked in odoo/auto/addons/. "
+            "Run 'doodba-wt add' or 'doodba-wt sync' first."
+        )
+
+    dc = docker_compose_cmd()
+    odoo_version = detect_odoo_version(root)
+    lock_file = state_dir(root) / f"{dbname}.lock"
+
+    with lock_file.open("w") as lf:
+        print(f"[doodba-wt] Waiting for exclusive lock on DB '{dbname}'...", flush=True)
+        fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
+        print(f"[doodba-wt] Lock acquired for '{module}' on DB '{dbname}'.", flush=True)
+
+        wait_for_sibling_rebases(root)
+        ensure_db_running(root, dc)
+
+        exists = db_exists(root, dc, dbname)
+        if args.reset and exists:
+            print(f"[doodba-wt] Resetting dedicated test DB '{dbname}'...", flush=True)
+            drop_test_db(root, dc, dbname, odoo_version)
+            exists = False
+
+        if not exists:
+            print(f"[doodba-wt] Initializing dedicated test DB '{dbname}'...", flush=True)
+            init_test_db(root, dc, dbname, odoo_version)
+
+        if args.mode == "auto":
+            installed = module_installed(root, dc, dbname, module)
+            flag = "-u" if installed else "-i"
+        elif args.mode == "init":
+            flag = "-i"
+        else:
+            flag = "-u"
+
+        tags = args.tags or f"/{module}"
+        uid_env = {"UID": str(os.getuid()), "GID": str(os.getgid())}
+        cmd = [
+            *dc,
+            "run",
+            "--rm",
+            "-T",
+            "-e",
+            f"PGDATABASE={dbname}",
+            "-e",
+            f"DB_FILTER=^{dbname}$",
+            "odoo",
+            "odoo",
+            "--test-enable",
+            "--stop-after-init",
+            "--workers=0",
+            flag,
+            module,
+            "--test-tags",
+            tags,
+        ]
+        print(f"[doodba-wt] Running: {' '.join(cmd)}", flush=True)
+        res = run(cmd, cwd=root, env=uid_env, check=False)
+        sys.exit(res.returncode)
+
+
+def cmd_status(args: argparse.Namespace) -> None:
+    root = find_doodba_root(args.root)
+    src = root / "odoo" / "custom" / "src"
+    auto_addons = root / "odoo" / "auto" / "addons"
+    data = load_state(root)
+
+    if check_addons_yaml_drift(root, data):
+        print("addons.yaml: DRIFT (managed block differs from state.json — run 'doodba-wt sync')\n")
+    else:
+        print("addons.yaml: OK\n")
+
+    if data["base_links"]:
+        print("Base links:")
+        for mod, info in sorted(data["base_links"].items()):
+            ok = "OK" if (auto_addons / mod).exists() else "MISSING"
+            print(f"  - {mod} -> {info['repo_dir']}/{mod} [{ok}]")
+
+    print("\nManaged worktrees:")
+    if not data["worktrees"]:
+        print("  (none)")
+        return
+    for mod, info in sorted(data["worktrees"].items()):
+        wt_path = src / info["wt_dir"]
+        link_ok = "OK" if (auto_addons / mod).exists() else "MISSING"
+        pr_str = f"#{info['pr']}" if info.get("pr") else "-"
+        if wt_path.exists():
+            st = run(
+                ["git", "-C", str(wt_path), "status", "--porcelain"],
+                capture=True,
+                check=False,
+            )
+            dirty = "dirty" if st.stdout.strip() else "clean"
+            head = run(
+                ["git", "-C", str(wt_path), "rev-parse", "--short", "HEAD"],
+                capture=True,
+                check=False,
+            ).stdout.strip()
+            fork_remote = info.get("fork_remote", "origin")
+            push_target = f"{fork_remote}:{remote_slug(remote_push_url(wt_path, fork_remote))}"
+        else:
+            dirty = "missing-dir"
+            head = "-"
+            push_target = "-"
+        print(
+            f"  - {mod:38} PR={pr_str:5} branch={info['branch']} "
+            f"head={head} git={dirty} link={link_ok} push={push_target} wt={info['wt_dir']}"
+        )
+
+
+def cmd_clean(args: argparse.Namespace) -> None:
+    root = find_doodba_root(args.root)
+    src = root / "odoo" / "custom" / "src"
+    data = load_state(root)
+
+    targets = list(data["worktrees"].keys()) if args.all else ([args.module] if args.module else [])
+    if not targets and not args.drop_db:
+        die("Specify <module>, --all, or --drop-db.")
+
+    for mod in targets:
+        info = data["worktrees"].get(mod)
+        if not info:
+            print(f"warning: '{mod}' not in managed worktrees", file=sys.stderr)
+            continue
+        wt_path = src / info["wt_dir"]
+        repo_path = src / info["repo"]
+        if wt_path.exists():
+            rm_cmd = ["git", "-C", str(repo_path), "worktree", "remove"]
+            if args.force:
+                rm_cmd.append("--force")
+            rm_cmd.append(str(wt_path))
+            res = run(rm_cmd, check=False)
+            if res.returncode != 0:
+                die(f"Failed removing worktree {wt_path} (use --force if dirty).")
+        remove_symlink_if_pointing_to(root, mod, info["wt_dir"])
+        del data["worktrees"][mod]
+        print(f"cleaned worktree and symlink for {mod}")
+
+    if args.all:
+        for mod, info in list(data["base_links"].items()):
+            remove_symlink_if_pointing_to(root, mod, info["repo_dir"])
+            del data["base_links"][mod]
+
+    save_state(root, data)
+    sync_addons_and_symlinks(root, data)
+
+    if args.drop_db:
+        dbname = args.db
+        validate_test_db(dbname)
+        dc = docker_compose_cmd()
+        ensure_db_running(root, dc)
+        if db_exists(root, dc, dbname):
+            drop_test_db(root, dc, dbname, detect_odoo_version(root))
+            print(f"dropped dedicated test DB '{dbname}'")
+
+
+def parse_pr_spec(spec: str) -> list[int]:
+    """Parse PR specs like '36,37,38..41' into sorted unique ints."""
+    nums: list[int] = []
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if ".." in part:
+            lo_s, hi_s = part.split("..", 1)
+            lo, hi = int(lo_s.strip()), int(hi_s.strip())
+            if lo > hi:
+                die(f"Invalid PR range '{part}': start > end.")
+            nums.extend(range(lo, hi + 1))
+        else:
+            nums.append(int(part))
+    return sorted(set(nums))
+
+
+def infer_module_from_pr(pr: dict[str, Any]) -> str:
+    """Infer Odoo addon name from PR changed files, falling back to OCA branch naming."""
+    candidates: dict[str, int] = {}
+    for f in pr.get("files") or []:
+        p = f.get("path") or ""
+        top = p.split("/", 1)[0]
+        if not top or top.startswith(".") or top in ("setup", "docs", "test-requirements.txt"):
+            continue
+        if "/" in p:
+            candidates[top] = candidates.get(top, 0) + (5 if p.endswith("/__manifest__.py") else 1)
+    if candidates:
+        return max(candidates.items(), key=lambda kv: (kv[1], kv[0]))[0]
+
+    head = pr.get("headRefName") or ""
+    m = re.match(r"^\d+\.\d+-(?:mig|add|fix|imp|ref|rem|perf)-([a-z0-9_]+)$", head)
+    if m:
+        return m.group(1)
+    die(f"Could not infer Odoo module name for PR #{pr.get('number')} (head={head}).")
+    raise AssertionError("unreachable")
+
+
+def auto_link_missing_deps(root: Path, data: dict[str, Any]) -> list[tuple[str, str]]:
+    """Find missing dependencies of managed worktrees inside odoo/custom/src/* and link-base them."""
+    src = root / "odoo" / "custom" / "src"
+    auto_addons = root / "odoo" / "auto" / "addons"
+    managed_wt_dirs = {info["wt_dir"] for info in data["worktrees"].values()}
+    active_mods = set(data["worktrees"].keys()) | set(data["base_links"].keys())
+    linked: list[tuple[str, str]] = []
+
+    def locate_dep_repo(dep: str) -> str | None:
+        # Prefer non-worktree repos under odoo/custom/src/<repo>/<dep>/__manifest__.py
+        candidates: list[str] = []
+        for entry in sorted(src.iterdir()):
+            if not entry.is_dir() or entry.name in ("odoo", "enterprise") or entry.name in managed_wt_dirs:
+                continue
+            if (entry / dep / "__manifest__.py").is_file():
+                candidates.append(entry.name)
+        if not candidates:
+            return None
+        # Prefer *-oca or clean non-wt directory if multiple match
+        for c in candidates:
+            if "-wt-" not in c and "-17.0-" not in c and "-18.0-" not in c:
+                return c
+        return candidates[0]
+
+    # Two passes catch direct deps + 1st-level transitive OCA deps
+    for _ in range(2):
+        added_this_pass = False
+        to_inspect: list[Path] = [
+            src / info["wt_dir"] / mod / "__manifest__.py"
+            for mod, info in data["worktrees"].items()
+        ] + [
+            src / info["repo_dir"] / mod / "__manifest__.py"
+            for mod, info in data["base_links"].items()
+        ]
+        for manifest in to_inspect:
+            for dep in parse_manifest_depends(manifest):
+                if dep in active_mods or (auto_addons / dep).exists():
+                    continue
+                repo_dir = locate_dep_repo(dep)
+                if repo_dir:
+                    data["base_links"][dep] = {"repo_dir": repo_dir}
+                    active_mods.add(dep)
+                    linked.append((dep, repo_dir))
+                    added_this_pass = True
+        if not added_this_pass:
+            break
+    return linked
+
+
+def fetch_prs_from_gh(
+    gh_repo: str,
+    *,
+    prs_spec: str | None = None,
+    base: str | None = None,
+    author: str | None = None,
+    only_changes_requested: bool = False,
+    include_ci: bool = False,
+) -> list[dict[str, Any]]:
+    if not shutil.which("gh"):
+        die("'gh' CLI is required for this command.")
+
+    fields = [
+        "number",
+        "title",
+        "url",
+        "baseRefName",
+        "headRefName",
+        "reviewDecision",
+        "author",
+    ]
+    if include_ci:
+        fields.extend(["reviews", "comments", "commits", "statusCheckRollup", "updatedAt"])
+    else:
+        fields.append("files")
+    fields_csv = ",".join(fields)
+
+    if prs_spec:
+        nums = parse_pr_spec(prs_spec)
+        prs: list[dict[str, Any]] = []
+        for num in nums:
+            raw = run(
+                ["gh", "pr", "view", str(num), "-R", gh_repo, "--json", fields_csv],
+                capture=True,
+            ).stdout
+            prs.append(json.loads(raw))
+    else:
+        cmd = ["gh", "pr", "list", "-R", gh_repo, "--state", "open", "--limit", "30", "--json", fields_csv]
+        if base:
+            cmd.extend(["--base", base])
+        if author:
+            cmd.extend(["--author", author])
+        prs = json.loads(run(cmd, capture=True).stdout)
+
+    if only_changes_requested:
+        prs = [p for p in prs if p.get("reviewDecision") == "CHANGES_REQUESTED"]
+    return sorted(prs, key=lambda p: p["number"])
+
+
+def cmd_prep_prs(args: argparse.Namespace) -> None:
+    root = find_doodba_root(args.root)
+    src = root / "odoo" / "custom" / "src"
+    repo_path = src / args.repo
+    if not (repo_path / ".git").exists():
+        die(f"Git repo not found: {repo_path}")
+
+    fork_remote = args.fork_remote
+    validate_fork_remote(repo_path, fork_remote, args.allow_upstream)
+
+    # Ensure upstream remote exists and is locked read-only (pushurl=no_push)
+    up = args.upstream_remote
+    if up and up != fork_remote:
+        up_fetch = run(
+            ["git", "-C", str(repo_path), "remote", "get-url", up],
+            capture=True,
+            check=False,
+        )
+        if up_fetch.returncode != 0:
+            up_url = f"https://github.com/{args.gh_repo}.git"
+            run(["git", "-C", str(repo_path), "remote", "add", up, up_url])
+            print(f"added read-only upstream remote '{up}' -> {up_url}")
+        if remote_push_url(repo_path, up) != "no_push":
+            run(["git", "-C", str(repo_path), "remote", "set-url", "--push", up, "no_push"])
+            print(f"locked upstream remote '{up}' pushurl -> no_push")
+
+    if not args.no_fetch:
+        print(f"fetching '{fork_remote}' and '{up}'...", flush=True)
+        run(["git", "-C", str(repo_path), "fetch", fork_remote])
+        if up and up != fork_remote:
+            fetch_cmd = ["git", "-C", str(repo_path), "fetch", up]
+            if args.base:
+                fetch_cmd.append(args.base)
+            run(fetch_cmd)
+
+    prs = fetch_prs_from_gh(
+        args.gh_repo,
+        prs_spec=args.prs,
+        base=args.base,
+        author=args.author,
+        only_changes_requested=args.only_changes_requested,
+        include_ci=False,
+    )
+    if not prs:
+        print("No matching open PRs found.")
+        return
+
+    print(f"Preparing {len(prs)} PR(s) from {args.gh_repo}...\n")
+    data = load_state(root)
+
+    for pr in prs:
+        num = pr["number"]
+        branch = pr["headRefName"]
+        mod = infer_module_from_pr(pr)
+        checked_out = find_branch_checkout(repo_path, branch)
+
+        if checked_out is not None and checked_out == repo_path.resolve():
+            if args.auto_switch_main and args.base:
+                dirty = run(
+                    ["git", "-C", str(repo_path), "status", "--porcelain", "--untracked-files=no"],
+                    capture=True,
+                ).stdout.strip()
+                if dirty:
+                    die(
+                        f"PR #{num}: branch '{branch}' is checked out in main repo with tracked changes; "
+                        "commit/stash before using --auto-switch-main."
+                    )
+                run(["git", "-C", str(repo_path), "checkout", args.base])
+                print(f"switched main repo {args.repo} -> {args.base}")
+                checked_out = None
+            else:
+                die(
+                    f"PR #{num}: branch '{branch}' is checked out in main repo ({repo_path}). "
+                    f"Switch it to '{pr.get('baseRefName') or 'base'}' first or pass --auto-switch-main."
+                )
+
+        if checked_out is not None and checked_out.parent == src.resolve():
+            wt_dir = checked_out.name
+            print(f"PR #{num:3} ({mod}): reusing sibling worktree {wt_dir} [{branch}]")
+        else:
+            wt_dir = f"{args.repo}-wt-{mod}"
+            wt_path = src / wt_dir
+            if wt_path.exists():
+                print(f"PR #{num:3} ({mod}): reusing worktree {wt_dir} [{branch}]")
+            else:
+                local_ref = run(
+                    ["git", "-C", str(repo_path), "show-ref", "--verify", f"refs/heads/{branch}"],
+                    capture=True,
+                    check=False,
+                )
+                if local_ref.returncode == 0:
+                    run(["git", "-C", str(repo_path), "worktree", "add", str(wt_path), branch])
+                else:
+                    run(
+                        [
+                            "git",
+                            "-C",
+                            str(repo_path),
+                            "worktree",
+                            "add",
+                            "-b",
+                            branch,
+                            str(wt_path),
+                            f"{fork_remote}/{branch}",
+                        ]
+                    )
+                print(f"PR #{num:3} ({mod}): created worktree {wt_dir} [{branch}]")
+
+        data["worktrees"][mod] = {
+            "repo": args.repo,
+            "wt_dir": wt_dir,
+            "branch": branch,
+            "fork_remote": fork_remote,
+            "pr": num,
+            "gh_repo": args.gh_repo,
+        }
+
+        brief_args = argparse.Namespace(root=str(root), gh_repo=args.gh_repo, pr=num, out=None)
+        cmd_pr_brief(brief_args)
+
+    if not args.no_auto_deps:
+        auto_linked = auto_link_missing_deps(root, data)
+        for dep, dep_repo in auto_linked:
+            print(f"auto-linked base dependency: {dep} -> {dep_repo}/{dep}")
+
+    save_state(root, data)
+    sync_addons_and_symlinks(root, data)
+    print("\n=== Dependency Waves ===")
+    cmd_waves(argparse.Namespace(root=str(root)))
+
+
+def summarize_ci_checks(checks: list[dict[str, Any]]) -> tuple[int, int, int, list[str], bool]:
+    """Return (passed, failed, pending, failed_names, only_unreleased_dep_fail)."""
+    passed = failed = pending = 0
+    failed_names: list[str] = []
+    for c in checks or []:
+        name = c.get("name") or c.get("context") or "unknown"
+        state = (c.get("conclusion") or c.get("status") or c.get("state") or "").upper()
+        if state in ("SUCCESS", "NEUTRAL", "SKIPPED"):
+            passed += 1
+        elif state in ("FAILURE", "ERROR", "TIMED_OUT", "ACTION_REQUIRED", "CANCELLED"):
+            failed += 1
+            failed_names.append(name)
+        else:
+            pending += 1
+    only_unreleased = bool(failed_names) and all(
+        "unreleased" in n.lower() for n in failed_names
+    )
+    return passed, failed, pending, failed_names, only_unreleased
+
+
+def cmd_ci(args: argparse.Namespace) -> None:
+    gh_repo = args.gh_repo
+    prs_spec = args.prs
+    root: Path | None = None
+
+    if not gh_repo:
+        root = find_doodba_root(args.root)
+        data = load_state(root)
+        managed_prs = [
+            (info["gh_repo"], info["pr"])
+            for info in data["worktrees"].values()
+            if info.get("gh_repo") and info.get("pr")
+        ]
+        if not managed_prs:
+            die("No managed PRs in state.json; pass <owner/repo> explicitly.")
+        repos = sorted({r for r, _ in managed_prs})
+        if len(repos) > 1:
+            die(f"Multiple GitHub repos in state.json ({', '.join(repos)}); pass <owner/repo> explicitly.")
+        gh_repo = repos[0]
+        if not prs_spec:
+            prs_spec = ",".join(str(n) for _, n in sorted(managed_prs, key=lambda x: x[1]))
+
+    prs = fetch_prs_from_gh(
+        gh_repo,
+        prs_spec=prs_spec,
+        base=args.base,
+        author=args.author,
+        only_changes_requested=args.only_changes_requested,
+        include_ci=True,
+    )
+    if not prs:
+        print("No matching PRs found.")
+        return
+
+    rows: list[tuple[dict[str, Any], str, str, list[str], str]] = []
+    for pr in prs:
+        passed, failed, pending, failed_names, only_unreleased = summarize_ci_checks(
+            pr.get("statusCheckRollup") or []
+        )
+        if args.only_failing and (failed == 0 or only_unreleased):
+            continue
+
+        decision = pr.get("reviewDecision") or "PENDING"
+        approvals = sum(
+            1 for r in (pr.get("reviews") or []) if (r.get("state") or "").upper() == "APPROVED"
+        )
+        rev_str = f"{decision}" + (f" ({approvals}✓)" if approvals else "")
+
+        if failed == 0 and pending == 0:
+            ci_str = f"GREEN ({passed})"
+        elif only_unreleased and pending == 0:
+            ci_str = f"GREEN* ({passed}, unreleased-pin)"
+        elif pending > 0 and failed == 0:
+            ci_str = f"RUNNING ({passed}✓ {pending}…)"
+        else:
+            ci_str = f"FAIL ({passed}✓ {failed}✗ {pending}…)"
+
+        # Compare latest review/comment timestamp (excluding PR author's own comments) against latest commit date
+        pr_author = ((pr.get("author") or {}).get("login") or "").lower()
+        commits = pr.get("commits") or []
+        last_commit_ts = max(
+            ((c.get("committedDate") or "") for c in commits),
+            default="",
+        )
+        feedback_ts = max(
+            [
+                *(
+                    r.get("submittedAt") or ""
+                    for r in (pr.get("reviews") or [])
+                    if ((r.get("author") or {}).get("login") or "").lower() != pr_author
+                ),
+                *(
+                    c.get("createdAt") or ""
+                    for c in (pr.get("comments") or [])
+                    if ((c.get("author") or {}).get("login") or "").lower() != pr_author
+                ),
+            ],
+            default="",
+        )
+        fresh = "NEW_FEEDBACK" if (feedback_ts and last_commit_ts and feedback_ts > last_commit_ts) else "pushed"
+        rows.append((pr, rev_str, ci_str, failed_names, fresh))
+
+    if not rows:
+        print("All matching PRs are passing CI (nothing matches --only-failing).")
+        return
+
+    print(f"CI & Review Board — {gh_repo} ({len(rows)} PRs)\n")
+    print(f"{'PR':<6} {'BRANCH':<44} {'REVIEW':<22} {'CI':<26} {'STATE'}")
+    print("-" * 114)
+    for pr, rev_str, ci_str, failed_names, fresh in rows:
+        print(
+            f"#{pr['number']:<5} {pr['headRefName'][:43]:<44} {rev_str:<22} {ci_str:<26} {fresh}"
+        )
+        real_fails = [n for n in failed_names if "unreleased" not in n.lower()]
+        if real_fails:
+            print(f"       failed: {', '.join(real_fails)}")
+
+    if args.refresh_briefs:
+        root = root or find_doodba_root(args.root)
+        print("\nRefreshing briefs:")
+        for pr, *_ in rows:
+            cmd_pr_brief(
+                argparse.Namespace(root=str(root), gh_repo=gh_repo, pr=pr["number"], out=None)
+            )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    root_parent = argparse.ArgumentParser(add_help=False)
+    root_parent.add_argument(
+        "--root",
+        default=argparse.SUPPRESS,
+        help="Path to Doodba project root (auto-detected from cwd).",
+    )
+    p = argparse.ArgumentParser(
+        prog="doodba-wt",
+        parents=[root_parent],
+        description="Harness-agnostic Doodba worktree & serialized test_swarm manager.",
+    )
+    p.set_defaults(root=None)
+    sub = p.add_subparsers(dest="command", required=True)
+
+    p_base = sub.add_parser(
+        "link-base", parents=[root_parent], help="Register a base module in addons.yaml + symlinks."
+    )
+    p_base.add_argument("repo_dir", help="Repo folder name under odoo/custom/src/")
+    p_base.add_argument("--module", "-m", required=True, help="Module name to expose")
+    p_base.set_defaults(func=cmd_link_base)
+
+    p_add = sub.add_parser(
+        "add", parents=[root_parent], help="Create/register a git worktree for one module."
+    )
+    p_add.add_argument("repo", help="Source git repo folder under odoo/custom/src/")
+    p_add.add_argument("branch", help="Git branch name for the worktree")
+    p_add.add_argument("--module", "-m", required=True, help="Odoo module name")
+    p_add.add_argument("--pr", type=int, help="Optional GitHub PR number")
+    p_add.add_argument("--gh-repo", help="Optional GitHub owner/repo")
+    p_add.add_argument("--name", help="Custom worktree directory name under odoo/custom/src/")
+    p_add.add_argument("--ref", help="Start point ref when creating a new local branch")
+    p_add.add_argument(
+        "--fork-remote",
+        default="origin",
+        help="Remote pointing to your fork (default: origin; refuses OCA/* unless --allow-upstream)",
+    )
+    p_add.add_argument(
+        "--allow-upstream",
+        action="store_true",
+        help="Explicitly allow creating a worktree from an upstream OCA/* remote",
+    )
+    p_add.set_defaults(func=cmd_add)
+
+    p_sync = sub.add_parser(
+        "sync", parents=[root_parent], help="Re-sync addons.yaml managed block and symlinks."
+    )
+    p_sync.set_defaults(func=cmd_sync)
+
+    p_brief = sub.add_parser(
+        "pr-brief", parents=[root_parent], help="Fetch GitHub PR review comments into Markdown."
+    )
+    p_brief.add_argument("gh_repo", help="GitHub owner/repo (e.g. OCA/barcode-interface)")
+    p_brief.add_argument("pr", type=int, help="PR number")
+    p_brief.add_argument("--out", help="Output markdown path (default .doodba-wt/briefs/pr-<N>.md)")
+    p_brief.set_defaults(func=cmd_pr_brief)
+
+    p_waves = sub.add_parser(
+        "waves", parents=[root_parent], help="Compute dependency waves from __manifest__.py."
+    )
+    p_waves.set_defaults(func=cmd_waves)
+
+    p_test = sub.add_parser(
+        "test", parents=[root_parent], help="Run Odoo tests sequentially on dedicated test_swarm DB."
+    )
+    p_test.add_argument("module", help="Odoo module to test")
+    p_test.add_argument("--db", default=DEFAULT_TEST_DB, help=f"Test DB name (default: {DEFAULT_TEST_DB})")
+    p_test.add_argument("--reset", action="store_true", help="Drop and recreate test DB before running")
+    p_test.add_argument(
+        "--mode",
+        choices=["auto", "init", "update"],
+        default="auto",
+        help="Install/update mode (default: auto)",
+    )
+    p_test.add_argument("--tags", help="Custom --test-tags spec (default: /<module>)")
+    p_test.set_defaults(func=cmd_test)
+
+    p_status = sub.add_parser(
+        "status", parents=[root_parent], help="Show active managed worktrees and symlink health."
+    )
+    p_status.set_defaults(func=cmd_status)
+
+    p_clean = sub.add_parser(
+        "clean", parents=[root_parent], help="Remove managed worktrees, symlinks, and optionally test DB."
+    )
+    p_clean.add_argument("module", nargs="?", help="Module worktree to clean")
+    p_clean.add_argument("--all", action="store_true", help="Clean all managed worktrees and base links")
+    p_clean.add_argument("--force", action="store_true", help="Force remove dirty worktrees")
+    p_clean.add_argument("--drop-db", action="store_true", help="Drop dedicated test DB")
+    p_clean.add_argument("--db", default=DEFAULT_TEST_DB, help=f"Test DB name (default: {DEFAULT_TEST_DB})")
+    p_clean.set_defaults(func=cmd_clean)
+
+    p_prep = sub.add_parser(
+        "prep-prs",
+        parents=[root_parent],
+        help="One-shot prep: fetch PRs, create/reuse fork worktrees, download briefs, auto-link deps, print waves.",
+    )
+    p_prep.add_argument("repo", help="Fork repo folder under odoo/custom/src/")
+    p_prep.add_argument("--gh-repo", required=True, help="GitHub owner/repo (e.g. OCA/barcode-interface)")
+    p_prep.add_argument("--prs", help="PR numbers or ranges (e.g. 36,37,38..41)")
+    p_prep.add_argument("--base", help="Filter open PRs by base branch (e.g. 17.0)")
+    p_prep.add_argument("--author", help="Filter open PRs by GitHub author login")
+    p_prep.add_argument(
+        "--only-changes-requested",
+        action="store_true",
+        help="Prepare only PRs whose reviewDecision is CHANGES_REQUESTED",
+    )
+    p_prep.add_argument("--fork-remote", default="origin", help="Fork remote name (default: origin)")
+    p_prep.add_argument("--upstream-remote", default="oca", help="Read-only upstream remote (default: oca)")
+    p_prep.add_argument("--allow-upstream", action="store_true", help="Allow upstream OCA/* repo")
+    p_prep.add_argument(
+        "--auto-switch-main",
+        action="store_true",
+        help="Automatically checkout --base in main repo if a target PR branch is checked out there (clean only)",
+    )
+    p_prep.add_argument("--no-auto-deps", action="store_true", help="Skip auto-linking missing external deps")
+    p_prep.add_argument("--no-fetch", action="store_true", help="Skip git fetch before creating worktrees")
+    p_prep.set_defaults(func=cmd_prep_prs)
+
+    p_ci = sub.add_parser(
+        "ci",
+        parents=[root_parent],
+        help="Show GitHub CI & review status board for PRs (defaults to active state.json PRs).",
+    )
+    p_ci.add_argument("gh_repo", nargs="?", help="GitHub owner/repo (optional if state.json has managed PRs)")
+    p_ci.add_argument("--prs", help="PR numbers or ranges (e.g. 36..45)")
+    p_ci.add_argument("--base", help="Filter open PRs by base branch (e.g. 17.0)")
+    p_ci.add_argument("--author", help="Filter open PRs by GitHub author login")
+    p_ci.add_argument("--only-failing", action="store_true", help="Show only PRs with real CI failures")
+    p_ci.add_argument(
+        "--only-changes-requested",
+        action="store_true",
+        help="Show only PRs with reviewDecision == CHANGES_REQUESTED",
+    )
+    p_ci.add_argument(
+        "--refresh-briefs",
+        action="store_true",
+        help="Download fresh .doodba-wt/briefs/pr-<N>.md for displayed PRs",
+    )
+    p_ci.set_defaults(func=cmd_ci)
+
+    return p
+
+
+def main() -> None:
+    parser = build_parser()
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

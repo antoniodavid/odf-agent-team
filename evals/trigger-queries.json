@@ -215,5 +215,23 @@
     "expected_skill": "doodba",
     "expected_flow": "Consulta técnica",
     "files": ["tasks.py"]
+  },
+  {
+    "id": "swarm-01",
+    "query": "Orchestrate a multi-PR parallel swarm in Doodba using git worktrees per module, doodba-wt waves, and serialized test_swarm",
+    "expected_skill": "doodba-swarm",
+    "expected_flow": "Feature compleja"
+  },
+  {
+    "id": "swarm-02",
+    "query": "Run parallel OCA PRs with fork-first worktrees in Antigravity teamwork, OpenCode, or Pi using doodba-wt and odoo-reviewer",
+    "expected_skill": "doodba-swarm",
+    "expected_flow": "Migración"
+  },
+  {
+    "id": "swarm-03",
+    "query": "How should stacked Wave 2 PRs handle test-requirements.txt and addons.yaml drift in a doodba-wt worktree swarm?",
+    "expected_skill": "doodba-swarm",
+    "expected_flow": "Consulta técnica"
   }
 ]
