@@ -61,7 +61,7 @@ Las skills reemplazan a los antiguos subagentes especialistas por capa para evit
 - **Seguridad y aislamiento de BD**: ejecutar tests solo contra una base de datos de pruebas explícita y autorizada; sin BD disponible, reportar *inspección estática* y nunca sustituir pruebas por PASS de lint.
 - **Alcance OCA condicional y precedencia OCA-first**: cuando las convenciones OCA difieren de las guías de estilo de Odoo core (layout, naming, XML IDs, `position="replace"`, `hooks.py`, `default=lambda`, `%(var)s`, JS `patch()`), prevalece `oca-conventions`; la compatibilidad de runtime/APIs siempre sigue el checkout real. Las reglas de política IA, Weblate `.po`, gobernanza y PR de la OCA aplican únicamente cuando el repositorio o fork tiene destino OCA.
 
-## 6. Catálogo de skills (51 → 11)
+## 6. Catálogo de skills (51 → 12)
 
 | # | Skill v2 | Origen consolidado en v1 | Alcance |
 |---|---|---|---|
@@ -76,6 +76,7 @@ Las skills reemplazan a los antiguos subagentes especialistas por capa para evit
 | 9 | `oca-migration` | `oca-upgrade-analysis` + `oca-migration-assist` + `oca-migration-status` | Análisis, planificación y migración entre versiones |
 | 10 | `odoo-review` | Extraída de `agents/odoo-reviewer.md` (portable) | Revisión independiente en dos pases (*Rules + fuera del diff* y *Méritos*), presupuesto duro de skills/core-reads y veredictos Standards vs Spec |
 | 11 | `doodba` | Nueva (basada en `Tecnativa/doodba-copier-template`) | Flujo Doodba (`tasks.py`, `devel.yaml`/`test.yaml`, `addons.yaml`/`repos.yaml`, BD `devel` por defecto, conflicto puerto 8069, Odoo ≤ 19 vs ≥ 20 y gates destructivos) |
+| 12 | `doodba-swarm` | Nueva (multi-PR / multi-módulo paralelo en Doodba) | Orquestación de enjambres multi-worktree *fork-first* por olas, `addons.yaml` gestionado, pruebas serializadas en `test_swarm` (`doodba-wt` opt-in) y revisión independiente en Antigravity, OpenCode y Pi |
 
 ## 7. Comandos cortos opcionales (23 → 5)
 
@@ -112,3 +113,4 @@ Las skills reemplazan a los antiguos subagentes especialistas por capa para evit
 - [x] **Slice 7 — Endurecimiento post-auditoría (`odoo-inspect v0.6.0`, Odoo 20 oficial, docs OCA)**: skill portable `odoo-review` (10 skills), precedencia **OCA-first**, `/odoo-review` solo-diagnóstico con tope de 2 rondas y presupuesto de core-reads, *progressive disclosure* real en `odoo-engineer.md` (sin *eager loading*), comandos sincronizados con `odoo-inspect verify`, checks automáticos de deriva en `validate-skills.js` y rúbrica de telemetría en escenarios Layer 2.
 - [x] **Slice 8 — Presupuesto duro de `odoo-reviewer`, skill `doodba` (DB `devel`) e higiene de release v2**: tope explícito de skills (`odoo-review` + máx. 1 skill de dominio) y lecturas de core en `odoo-reviewer` con paquetes `odoo-inspect model/method` en `/odoo-review`, nueva skill `doodba` (convención `devel` para `invoke test`, sin sondeo `psql -l`), actualización de `CHANGELOG.md`, `README.md`, `docs/v2-spec.md` y `AGENTS.md` para 11 skills.
 - [x] **Slice 9 — CLI instalador interactivo multi-harness (`bin/install.mjs`) + migración automática de v1 + release `v2.0.0` en `main`**: menú interactivo con autodetección (`opencode`, `antigravity`, `pi`, `claude`, `codex`, `all`, `project`), soporte `npx` y `curl | bash`, respaldo/limpieza idempotente de v1 en OpenCode, tests de smoke en CI y promoción `v2 → main` (`v1-legacy` preserva v1).
+- [x] **Slice 10 — Skill `doodba-swarm` + CLI opt-in `extras/doodba-wt` (`--with-doodba-wt`)**: 12.ª skill portable para enjambres multi-worktree en Doodba (Antigravity `/teamwork`, OpenCode y Pi) y acelerador opt-in Python 3 stdlib instalado bajo `~/.local/bin/doodba-wt` junto al aviso de `odoo-inspect`, manteniendo el default 100% markdown puro.

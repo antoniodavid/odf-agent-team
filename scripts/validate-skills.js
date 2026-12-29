@@ -17,6 +17,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const EXPECTED_SKILLS = [
   "doodba",
+  "doodba-swarm",
   "oca-conventions",
   "oca-migration",
   "odoo-business-flows",

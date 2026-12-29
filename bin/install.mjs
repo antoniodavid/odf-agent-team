@@ -32,6 +32,7 @@ const COMMANDS = [
 
 const SKILLS = [
   "doodba",
+  "doodba-swarm",
   "oca-conventions",
   "oca-migration",
   "odoo-business-flows",
@@ -197,9 +198,9 @@ Usage:
 Targets (comma-separated or repeatable):
   opencode              Agents, commands, and skills -> \${XDG_CONFIG_HOME:-~/.config}/opencode
                         (backs up and removes legacy ODF v1 files automatically)
-  antigravity           2 agents + plugin rules (~/.gemini/config) + 11 skills -> ~/.agents/skills
+  antigravity           2 agents + plugin rules (~/.gemini/config) + ${SKILLS.length} skills -> ~/.agents/skills
   agents                Skills only (lightweight) -> ~/.agents/skills
-  pi                    2 Pi-native agents + 11 skills -> ~/.pi/agent
+  pi                    2 Pi-native agents + ${SKILLS.length} skills -> ~/.pi/agent
   claude                Skills only -> ~/.claude/skills
   codex                 Skills only -> ~/.codex/skills
   all                   Every detected harness (falls back to opencode,antigravity)
@@ -207,6 +208,8 @@ Targets (comma-separated or repeatable):
 
 Options:
   --dir <path>          Override destination directory (single target only)
+  --with-doodba-wt      Opt-in: install/uninstall optional doodba-wt CLI (Python 3 stdlib)
+  --bin-dir <path>      Destination bin dir for --with-doodba-wt (default: ~/.local/bin)
   --uninstall           Remove only ODF v2 managed files (preserves unrelated user files)
   --dry-run             Preview all moves, copies, and removals without changing disk
   --no-migrate-v1       Skip automatic backup/cleanup of legacy ODF v1 files in OpenCode
@@ -220,6 +223,8 @@ function parseArgs(argv) {
     targets: [],
     dir: "",
     dirExplicit: false,
+    binDir: "",
+    withDoodbaWt: false,
     dryRun: false,
     uninstall: false,
     noMigrateV1: false,
@@ -238,6 +243,14 @@ function parseArgs(argv) {
       opts.dryRun = true;
     } else if (arg === "--uninstall") {
       opts.uninstall = true;
+    } else if (arg === "--with-doodba-wt") {
+      opts.withDoodbaWt = true;
+    } else if (arg === "--bin-dir") {
+      const val = argv[++i];
+      if (!val || val.startsWith("-")) {
+        throw new Error("--bin-dir requires a non-empty path");
+      }
+      opts.binDir = val;
     } else if (arg === "--no-migrate-v1") {
       opts.noMigrateV1 = true;
     } else if (arg === "-y" || arg === "--yes") {
@@ -652,12 +665,50 @@ function expandTargets(rawTargets, harnesses) {
   return expanded;
 }
 
-function checkOdooInspectHint() {
-  const res = spawnSync("odoo-inspect", ["--version"], { stdio: "ignore" });
-  if (res.status !== 0) {
+function getDefaultBinDir(explicit) {
+  if (explicit) return path.resolve(explicit);
+  return process.env.XDG_BIN_HOME || path.join(os.homedir(), ".local", "bin");
+}
+
+function installDoodbaWt(binDir, dryRun) {
+  const src = path.join(ROOT, "extras", "doodba-wt");
+  const dst = path.join(binDir, "doodba-wt");
+  if (!existsAny(src)) {
+    throw new Error(`Optional tool source missing: ${src}`);
+  }
+  if (dryRun) {
+    console.log(`[dry-run] cp ${src} -> ${dst} && chmod 0755 ${dst}`);
+    return;
+  }
+  fs.mkdirSync(binDir, { recursive: true });
+  fs.copyFileSync(src, dst);
+  fs.chmodSync(dst, 0o755);
+  console.log(`Installed optional CLI doodba-wt -> ${dst}`);
+}
+
+function uninstallDoodbaWt(binDir, dryRun) {
+  const dst = path.join(binDir, "doodba-wt");
+  if (!existsAny(dst)) return;
+  removePath(dst, dryRun);
+  if (!dryRun) {
+    console.log(`Removed optional CLI doodba-wt -> ${dst}`);
+  }
+}
+
+function checkOptionalToolsHint(installedDoodbaWt) {
+  const inspectRes = spawnSync("odoo-inspect", ["--version"], { stdio: "ignore" });
+  if (inspectRes.status !== 0) {
     console.log(
       "Tip: optional accelerator odoo-inspect not found in PATH — https://github.com/antoniodavid/odoo-inspect-blood",
     );
+  }
+  if (!installedDoodbaWt) {
+    const wtRes = spawnSync("doodba-wt", ["--help"], { stdio: "ignore" });
+    if (wtRes.status !== 0) {
+      console.log(
+        "Tip: optional Doodba worktree swarm CLI doodba-wt not found in PATH — install opt-in with --with-doodba-wt",
+      );
+    }
   }
 }
 
@@ -715,6 +766,17 @@ async function runInteractive(opts, harnesses) {
     if (!opts.uninstall) {
       const action = (await rl.question("Action: (i)nstall / (u)ninstall [i]: ")).trim().toLowerCase();
       if (action === "u" || action === "uninstall") opts.uninstall = true;
+    }
+
+    if (!opts.withDoodbaWt) {
+      const binDir = getDefaultBinDir(opts.binDir);
+      const verb = opts.uninstall ? "Remove" : "Install";
+      const wtAns = (
+        await rl.question(`${verb} optional doodba-wt CLI (${path.join(binDir, "doodba-wt")})? (y/N) [n]: `)
+      )
+        .trim()
+        .toLowerCase();
+      if (wtAns === "y" || wtAns === "yes") opts.withDoodbaWt = true;
     }
 
     opts.targets = chosen;
@@ -818,8 +880,17 @@ async function main() {
     }
   }
 
+  if (opts.withDoodbaWt) {
+    const binDir = getDefaultBinDir(opts.binDir);
+    if (opts.uninstall) {
+      uninstallDoodbaWt(binDir, opts.dryRun);
+    } else {
+      installDoodbaWt(binDir, opts.dryRun);
+    }
+  }
+
   if (!opts.uninstall && !opts.dryRun) {
-    checkOdooInspectHint();
+    checkOptionalToolsHint(opts.withDoodbaWt);
   }
 }
 
