@@ -710,6 +710,40 @@ def init_test_db(root: Path, dc: list[str], dbname: str, odoo_version: float) ->
         )
 
 
+def run_odoo_inspect_preflight(root: Path, module: str, odoo_version: float) -> None:
+    """Run fast static odoo-inspect verify before acquiring the Docker DB lock."""
+    oi = shutil.which("odoo-inspect")
+    if not oi:
+        return
+    data = load_state(root)
+    inspect_root = root
+    wt_info = data.get("worktrees", {}).get(module)
+    if wt_info and wt_info.get("wt_dir"):
+        candidate = root / "odoo" / "custom" / "src" / wt_info["wt_dir"]
+        if candidate.is_dir():
+            inspect_root = candidate
+    cmd = [
+        oi,
+        "--format",
+        "text",
+        "verify",
+        module,
+        "--target",
+        f"{odoo_version:.1f}",
+        "--root",
+        str(inspect_root),
+    ]
+    print(f"[doodba-wt] Pre-flight static gate: {' '.join(cmd)}", flush=True)
+    res = run(cmd, cwd=root, check=False)
+    if res.returncode != 0:
+        die(
+            f"odoo-inspect verify failed for '{module}' (exit {res.returncode}). "
+            "Fix the reported ref/view/compat errors before running Docker tests "
+            "(or pass --skip-inspect only for verified false positives).",
+            code=res.returncode,
+        )
+
+
 def cmd_test(args: argparse.Namespace) -> None:
     root = find_doodba_root(args.root)
     dbname = args.db
@@ -725,6 +759,8 @@ def cmd_test(args: argparse.Namespace) -> None:
 
     dc = docker_compose_cmd()
     odoo_version = detect_odoo_version(root)
+    if not getattr(args, "skip_inspect", False):
+        run_odoo_inspect_preflight(root, module, odoo_version)
     lock_file = state_dir(root) / f"{dbname}.lock"
 
     with lock_file.open("w") as lf:
@@ -1343,6 +1379,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Install/update mode (default: auto)",
     )
     p_test.add_argument("--tags", help="Custom --test-tags spec (default: /<module>)")
+    p_test.add_argument(
+        "--skip-inspect",
+        action="store_true",
+        help="Skip pre-flight 'odoo-inspect verify' check (use only for verified false positives)",
+    )
     p_test.set_defaults(func=cmd_test)
 
     p_status = sub.add_parser(

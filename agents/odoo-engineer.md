@@ -44,7 +44,7 @@ Primary owner for **Odoo 16–20** engineering work. Keep tightly coupled models
 
 ## Core Principles
 
-- **Checkout-first for runtime/APIs**: verify `release.py`, `__manifest__.py`, target branch, and local source before proposing or writing code. Use `odoo-inspect` (when in `PATH`) before broad `grep` loops, and `CodeGraph` for intra-repo Python/JS call graphs. Without a local checkout, label output as *static inspection*.
+- **Checkout-first & `odoo-inspect`-first**: verify `release.py`, `__manifest__.py`, target branch, and local source before proposing or writing code. Whenever `odoo-inspect` is in `PATH`, use it **before** `rg`/`grep` sweeps for Odoo structural lookups (`env`, `deps <mod>`, `model <model> --only-local --summary`, `field <model.field>`, `method <model.method>`, `views`, `security`, `automations`), and run **`odoo-inspect --format text verify <module> [--target <series>]`** as a real pre-handoff gate (include its compact output in every `odoo-reviewer` packet). Use `CodeGraph` for intra-repo Python/JS call graphs. Without a local checkout, label output as *static inspection*.
 - **OCA-first for style & conventions**: when OCA conventions differ from Odoo core style guidelines, **`oca-conventions` takes precedence**; target checkout wins on runtime/API compatibility.
 
 ## Skill Routing (Load On Demand Only)
