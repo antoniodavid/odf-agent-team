@@ -39,6 +39,7 @@ Confirm a Doodba root before assuming tasks or paths:
   - `invoke install -m <mod>`, `invoke uninstall -m <mod>`, `invoke lint`.
   - `invoke git-aggregate` (note: local-only git repos without a remote fail; symlink them into `odoo/auto/addons/<mod>` or configure a valid remote in `repos.yaml`).
   - `invoke updatepot -m <mod>` (never hand-edit `.po` files in OCA repositories).
+- **Static verification (`odoo-inspect`)**: when `odoo-inspect` is in `PATH`, run `odoo-inspect --format text verify <module> [--target <series>]` from `<doodba-root>` or any repo/worktree under `odoo/custom/src/` whose module is linked in `odoo/auto/addons/` — it auto-resolves `odoo/auto/odoo.conf` + `addons.yaml` (`doodba_container_remap`) without needing manual `--addons-path`.
 - **Non-destructive backups**:
   - `invoke snapshot` (copies `devel` to a timestamped DB + filestore) and `invoke dumpdb <dest.zip>`.
 
