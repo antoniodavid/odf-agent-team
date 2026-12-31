@@ -22,6 +22,7 @@ from typing import Any
 
 MANAGED_BEGIN = "# BEGIN doodba-wt managed"
 MANAGED_END = "# END doodba-wt managed"
+SHADOW_PREFIX = "# doodba-wt-shadowed: "
 DEFAULT_TEST_DB = "test_swarm"
 
 
@@ -164,6 +165,68 @@ def check_addons_yaml_drift(root: Path, data: dict[str, Any]) -> bool:
     return actual_block != expected_block
 
 
+def unshadow_addons_yaml(text: str) -> str:
+    """Restore any top-level wildcard entries temporarily shadowed by doodba-wt."""
+    return "\n".join(
+        line[len(SHADOW_PREFIX) :] if line.startswith(SHADOW_PREFIX) else line
+        for line in text.splitlines()
+    )
+
+
+def shadow_conflicting_wildcards(
+    text: str,
+    src: Path,
+    by_dir: dict[str, list[str]],
+    data: dict[str, Any],
+) -> str:
+    """Comment out top-level '<repo>: "*"' entries that collide with managed links/worktrees.
+
+    Entries are prefixed with SHADOW_PREFIX so 'sync' is idempotent and 'clean --all'
+    restores the original lines byte-for-byte without manual 'sed' edits.
+    """
+    managed_dirs = set(by_dir.keys())
+    managed_mods = set(data.get("worktrees", {}).keys()) | set(data.get("base_links", {}).keys())
+    if not managed_dirs and not managed_mods:
+        return text
+
+    def conflicts(repo_key: str) -> bool:
+        if repo_key in managed_dirs:
+            return True
+        repo_dir = src / repo_key
+        return any((repo_dir / mod / "__manifest__.py").is_file() for mod in managed_mods)
+
+    inline_re = re.compile(r'^([A-Za-z0-9_.-]+):\s*["\']?\*["\']?\s*(?:#.*)?$')
+    header_re = re.compile(r"^([A-Za-z0-9_.-]+):\s*(?:#.*)?$")
+    star_item_re = re.compile(r'^\s+-\s*["\']?\*["\']?\s*(?:#.*)?$')
+    any_item_re = re.compile(r"^\s+-\s")
+
+    lines = text.splitlines()
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        m_inline = inline_re.match(line)
+        if m_inline and conflicts(m_inline.group(1)):
+            out.append(SHADOW_PREFIX + line)
+            i += 1
+            continue
+        m_header = header_re.match(line)
+        if (
+            m_header
+            and i + 1 < len(lines)
+            and star_item_re.match(lines[i + 1])
+            and not (i + 2 < len(lines) and any_item_re.match(lines[i + 2]))
+            and conflicts(m_header.group(1))
+        ):
+            out.append(SHADOW_PREFIX + line)
+            out.append(SHADOW_PREFIX + lines[i + 1])
+            i += 2
+            continue
+        out.append(line)
+        i += 1
+    return "\n".join(out)
+
+
 def sync_addons_and_symlinks(root: Path, data: dict[str, Any]) -> None:
     src = root / "odoo" / "custom" / "src"
     addons_yaml = src / "addons.yaml"
@@ -177,7 +240,8 @@ def sync_addons_and_symlinks(root: Path, data: dict[str, Any]) -> None:
         rf"\n?{re.escape(MANAGED_BEGIN)}.*?{re.escape(MANAGED_END)}\n?",
         re.DOTALL,
     )
-    cleaned = pattern.sub("\n", original).rstrip("\n")
+    cleaned = unshadow_addons_yaml(pattern.sub("\n", original).rstrip("\n"))
+    cleaned = shadow_conflicting_wildcards(cleaned, src, by_dir, data).rstrip("\n")
     if managed_block:
         new_text = cleaned + "\n\n" + managed_block + "\n"
     else:

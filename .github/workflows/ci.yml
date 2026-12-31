@@ -34,6 +34,12 @@ jobs:
       - name: Validate skills and trigger evals
         run: npm test
 
+      - name: Validate and unit-test extras/doodba-wt
+        run: |
+          python3 -m py_compile extras/doodba-wt
+          python3 -m unittest discover -s tests -v
+          rm -rf extras/__pycache__ tests/__pycache__
+
       - name: Installer syntax and isolated smoke test
         run: |
           node --check bin/install.mjs
@@ -48,7 +54,8 @@ jobs:
           trap 'rm -rf "$tmp"' EXIT
 
           # Non-ODF user files that must survive migration and uninstall
-          mkdir -p "$tmp/oc/plugins" "$tmp/oc/agents" "$tmp/oc/commands" "$tmp/oc/skills/odf-old" "$tmp/oc/skills/custom-keep" "$tmp/ag/custom-keep" "$tmp/pi/agents" "$tmp/gemini/agents/keep-agent"
+          mkdir -p "$tmp/oc/plugins" "$tmp/oc/agents" "$tmp/oc/commands" "$tmp/oc/skills/odf-old" "$tmp/oc/skills/custom-keep" "$tmp/ag/custom-keep" "$tmp/pi/agents" "$tmp/gemini/agents/keep-agent" "$tmp/bin"
+          echo '#!/bin/sh' > "$tmp/bin/keep-tool"
           echo '{"keep":true}' > "$tmp/oc/opencode.json"
           echo "// keep" > "$tmp/oc/plugins/engram.ts"
           echo "// v1" > "$tmp/oc/plugins/odf-delegation.ts"
@@ -66,8 +73,11 @@ jobs:
           test -f "$tmp/oc/plugins/odf-delegation.ts"
           test ! -d "$tmp/oc/backups"
 
-          # Install across all supported targets + verify v1 backup migration
-          node bin/install.mjs --target opencode --dir "$tmp/oc" --yes
+          # Install across all supported targets + verify v1 backup migration + opt-in doodba-wt
+          node bin/install.mjs --target opencode --dir "$tmp/oc" --with-doodba-wt --bin-dir "$tmp/bin" --yes
+          test -x "$tmp/bin/doodba-wt"
+          "$tmp/bin/doodba-wt" --help >/dev/null
+          test -f "$tmp/bin/keep-tool"
           test ! -e "$tmp/oc/plugins/odf-delegation.ts"
           test ! -e "$tmp/oc/agents/odoo_orchestrator.md"
           test ! -e "$tmp/oc/commands/odf-apply.md"
@@ -107,10 +117,16 @@ jobs:
           test -f "$tmp/proj/.opencode/agents/odoo-engineer.md"
           test -f "$tmp/proj/.agents/skills/oca-conventions/SKILL.md"
 
-          ./install.sh --target opencode --dir "$tmp/oc" --uninstall
+          ./install.sh --target opencode --dir "$tmp/oc" --with-doodba-wt --bin-dir "$tmp/bin" --uninstall
+          test ! -e "$tmp/bin/doodba-wt"
+          test -f "$tmp/bin/keep-tool"
+          ./install.sh --target claude --dir "$tmp/claude" --with-doodba-wt --bin-dir "$tmp/bin"
+          test -x "$tmp/bin/doodba-wt"
+          ./install.sh --target claude --dir "$tmp/claude" --with-doodba-wt --bin-dir "$tmp/bin" --uninstall
+          test ! -e "$tmp/bin/doodba-wt"
+          test -f "$tmp/bin/keep-tool"
           ANTIGRAVITY_CONFIG_DIR="$tmp/gemini" ./install.sh --target antigravity --dir "$tmp/ag" --uninstall
           ./install.sh --target pi --dir "$tmp/pi" --uninstall
-          ./install.sh --target claude --dir "$tmp/claude" --uninstall
           ./install.sh --target codex --dir "$tmp/codex" --uninstall
           ./install.sh --target project "$tmp/proj" --uninstall
 
