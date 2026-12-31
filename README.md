@@ -2,7 +2,7 @@
 
 Lightweight, runtime-agnostic workflow and skills pack for **Odoo 16–20** development.
 
-> **Status**: **v2.0.1** on `main` (and `v2`). The previous harness (`v1.6.2`) remains intact on branch `v1-legacy` and tag `v1.6.2`.
+> **Status**: **v2.1.0** on `main` (and `v2`). The previous harness (`v1.6.2`) remains intact on branch `v1-legacy` and tag `v1.6.2`.
 
 ## Why v2
 

@@ -1,6 +1,6 @@
 {
   "name": "odf-agent-team",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Lightweight, runtime-agnostic Odoo development workflow and skills pack (Odoo 16-20)",
   "license": "MIT",
   "repository": {
@@ -30,6 +30,7 @@
     "install:odf": "node bin/install.mjs",
     "validate:skills": "node scripts/validate-skills.js",
     "test:evals": "node scripts/run-trigger-evals.js",
+    "test:doodba-wt": "python3 -m unittest discover -s tests -v",
     "test": "npm run validate:skills && npm run test:evals"
   }
 }

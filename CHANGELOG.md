@@ -1,5 +1,20 @@
 # Changelog — ODF Agent Team
 
+## 2.1.0 (2026-12-31)
+
+### Added
+- **12th portable skill: `doodba-swarm`** (`skills/doodba-swarm/SKILL.md` + `references/harness-adapters.md`): fork-first multi-PR / multi-module parallel worktree orchestration across Antigravity (`/teamwork`), OpenCode, and Pi with dependency waves, managed `addons.yaml`, serialized `test_swarm` DB, and independent `odoo-reviewer` gates.
+- **Opt-in `extras/doodba-wt` CLI (`--with-doodba-wt`)**: pure Python 3 stdlib accelerator installed into `~/.local/bin/doodba-wt` (leaving the default install 100% pure Markdown), including `prep-prs`, `add`, `link-base`, `pr-brief`, `waves`, `test` (with automatic pre-flight `odoo-inspect verify` + `--skip-inspect`), `ci`, `status`, `sync`, and `clean`.
+- **Automatic `addons.yaml` wildcard (`"*"`) shadowing & restoration** in `doodba-wt`: temporarily comments colliding top-level `<repo>: "*"` entries (`# doodba-wt-shadowed: `) during active worktrees/base-links and restores them byte-for-byte on `clean --all`.
+- **Unit test suite & CI coverage for `doodba-wt`** (`tests/test_doodba_wt.py`, 11 stdlib tests) plus isolated `--with-doodba-wt --bin-dir` install/uninstall smoke checks in `.github/workflows/ci.yml`.
+
+### Changed
+- **Enforced `odoo-inspect`-first end-to-end (aligned with `odoo-inspect v0.7.0-blood`)**:
+  - `agents/odoo-engineer.md` now mandates `odoo-inspect` structural lookups (`env`, `deps`, `model`, `field`, `method`, `views`, `security`, `automations`) before `rg`/`grep` and `odoo-inspect --format text verify <module> [--target <series>]` as a real pre-handoff gate included in every `odoo-reviewer` packet.
+  - `skills/odoo-review/SKILL.md` requires primary agents invoking `/odoo-review` directly (Antigravity, Pi, Claude Code, Codex) to collect compact `odoo-inspect` outputs before delegating to read-only `odoo-reviewer`.
+  - Documented Doodba CLI pitfalls (`-u <mod>` with `--test-enable`, `odoo shell` via `stdin`, sequential `docker compose run`, and automatic `odoo.conf`/`addons.yaml` `doodba_container_remap` in `odoo-inspect`).
+- **Antigravity custom agent compatibility**: global agents installed under `~/.gemini/config/agents/{odoo-engineer,odoo-reviewer}/agent.md` with explicit built-in tool declarations (no unregistered dynamic MCP tool names) and versioned `plugin.json`.
+
 ## 2.0.1 (2026-12-24)
 
 ### Added
